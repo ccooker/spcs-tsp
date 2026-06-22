@@ -34,7 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Database schema stores relative file paths (from `Student/` root) resolvable at runtime via configurable `DATA_ROOT`
   5. Database includes `audit_log` table structure ready to record future import and scan events
 
-**Plans**: 1/4 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -43,11 +43,11 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 01-02-PLAN.md — SQLAlchemy models and Alembic migrations 001–002 (OPS-02 schema)
+- [x] 01-02-PLAN.md — SQLAlchemy models and Alembic migrations 001–002 (OPS-02 schema)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 01-03-PLAN.md — Path resolution (INFR-04) and migration integration tests
+- [x] 01-03-PLAN.md — Path resolution (INFR-04) and migration integration tests
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -109,7 +109,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 1/4 | In Progress|  |
+| 1. Foundation | 3/4 | In Progress|  |
 | 2. Student Import | 0/TBD | Not started | - |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
