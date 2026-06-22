@@ -14,11 +14,32 @@ Docker-based student transcript management for school administrators.
 docker compose up --build
 ```
 
-The app container stays idle (`tail -f /dev/null`) after startup for `docker compose exec` workflows in later phases. No HTTP server runs in Phase 1.
+On startup the app container:
+
+1. Waits for PostgreSQL to become healthy
+2. Runs `spcs.bootstrap` — Alembic migrations, mount validation, audit logging
+3. Stays idle (`tail -f /dev/null`) for `docker compose exec app <command>` workflows in later phases
+
+Phase 1 has **no HTTP server**. All admin work uses `docker compose exec app` (CLI commands arrive in Phases 2–4).
+
+## Data layout
+
+Student documents live under `data/Student/` with six required subfolders:
+
+| Subfolder   | Scan depth | Notes                                      |
+|-------------|------------|--------------------------------------------|
+| Picture     | recursive  | Nested Archive/year subfolders supported   |
+| Academic    | flat       | Direct files only                          |
+| ECA         | flat       | Direct files only                          |
+| Reference   | flat       | Direct files only                          |
+| Testimonial | flat       | Direct files only                          |
+| Transcript  | flat       | Direct files only                          |
+
+Empty subfolders produce warnings but do not block startup. `FileNotExist.txt` placeholders warn in logs but are not counted as documents.
 
 ## Verify stack
 
-After `docker compose up --build -d` and the database healthcheck passes:
+After `docker compose up --build -d` and bootstrap completes:
 
 ```bash
 docker compose exec -T app uv run python -c "from spcs.db.session import engine; engine.connect()"
@@ -30,6 +51,29 @@ Confirm the read-only document mount:
 docker compose exec -T app test -d /data/Student/Picture
 ```
 
-## Data layout
+Run the startup audit integration test:
 
-Student documents live under `data/Student/` with subfolders: Picture, Academic, ECA, Reference, Testimonial, Transcript.
+```bash
+docker compose exec -T app uv run pytest tests/integration/test_audit_startup.py -x -m integration
+```
+
+## Troubleshooting
+
+| Symptom | Cause | What to check |
+|---------|-------|---------------|
+| App container exits immediately | Missing required subfolder under `data/Student/` | `docker compose logs app`; query `audit_log` for `mount.error` |
+| App container exits before mount check | Alembic migration failure | `docker compose logs app`; query `audit_log` for `migration.error` |
+| Bind mount empty in container | Docker Desktop WSL2 backend disabled or wrong path | Enable WSL2 engine; confirm `./data/Student` exists at repo root |
+
+Query recent audit events (after stack is up):
+
+```bash
+docker compose exec -T db psql -U spcs -d spcs -c "SELECT event_type, occurred_at FROM audit_log ORDER BY id DESC LIMIT 10;"
+```
+
+## Phase 1 scope
+
+- Docker Compose stack with PostgreSQL 17 and long-running app container
+- Full v1 schema via Alembic; document types seeded on migrate
+- Startup mount validation and structured `audit_log` events
+- No CSV import, file scanning, completeness reports, or HTTP API yet
