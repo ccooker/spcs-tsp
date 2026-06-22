@@ -34,12 +34,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Database schema stores relative file paths (from `Student/` root) resolvable at runtime via configurable `DATA_ROOT`
   5. Database includes `audit_log` table structure ready to record future import and scan events
 
-**Plans**: 4 plans
+**Plans**: 1/4 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 01-01-PLAN.md — Docker Compose stack, config, DB connectivity, read-only mount (INFR-01, INFR-02)
+- [x] 01-01-PLAN.md — Docker Compose stack, config, DB connectivity, read-only mount (INFR-01, INFR-02)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -109,7 +109,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/3 | Not started | - |
+| 1. Foundation | 1/4 | In Progress|  |
 | 2. Student Import | 0/TBD | Not started | - |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
