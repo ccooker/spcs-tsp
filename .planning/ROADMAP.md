@@ -13,7 +13,7 @@ Deliver the core admin loop for document completeness: stand up a Docker + Postg
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Docker stack, schema, mount validation, and audit-ready config
+- [x] **Phase 1: Foundation** - Docker stack, schema, mount validation, and audit-ready config (completed 2026-06-22)
 - [ ] **Phase 2: Student Import** - CSV import with validation, upsert, and normalization
 - [ ] **Phase 3: File Discovery & Linking** - Scan six folders and link files to students by convention
 - [ ] **Phase 4: Completeness & Operations** - Missing-doc flags, reports, re-scan, and full CLI workflow
@@ -34,7 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Database schema stores relative file paths (from `Student/` root) resolvable at runtime via configurable `DATA_ROOT`
   5. Database includes `audit_log` table structure ready to record future import and scan events
 
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -51,7 +51,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 01-04-PLAN.md — Bootstrap pipeline: in-process Alembic audit, mount validation, startup events (INFR-03, OPS-02)
+- [x] 01-04-PLAN.md — Bootstrap pipeline: in-process Alembic audit, mount validation, startup events (INFR-03, OPS-02)
 
 ### Phase 2: Student Import
 
@@ -67,7 +67,20 @@ Plans:
   4. Student numbers are stored as normalized text that preserves leading zeros so they match filename conventions
   5. Import finishes with a summary showing accepted, rejected, and updated counts plus listable error details
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 02-01-PLAN.md — Valid CSV import end-to-end: normalizer, schema, template, CLI happy path (STUD-01, STUD-04)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 02-02-PLAN.md — Row validation, duplicates, all-or-nothing commit, error reporting (STUD-02, STUD-05)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 02-03-PLAN.md — Re-import upsert, blank-keep-existing, audit, file sanity warning (STUD-01, STUD-03, STUD-05)
 
 ### Phase 3: File Discovery & Linking
 
@@ -109,7 +122,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 3/4 | In Progress|  |
-| 2. Student Import | 0/TBD | Not started | - |
+| 1. Foundation | 4/4 | Complete   | 2026-06-22 |
+| 2. Student Import | 0/3 | Not started | - |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
