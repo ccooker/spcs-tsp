@@ -30,12 +30,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Startup fails fast with a clear error if any of the six document subfolders are missing or the mount is empty/misconfigured
   4. Database schema stores relative file paths (from `Student/` root) resolvable at runtime via configurable `DATA_ROOT`
   5. Database includes `audit_log` table structure ready to record future import and scan events
-**Plans**: 3 plans
+**Plans**: 4 plans
 
 Plans:
 - [ ] 01-01-PLAN.md — Docker Compose stack, config, DB connectivity, read-only mount (INFR-01, INFR-02)
-- [ ] 01-02-PLAN.md — Full Alembic schema, document type seed, path resolution (INFR-04, OPS-02)
-- [ ] 01-03-PLAN.md — Mount validation, audit startup pipeline, integration tests (INFR-03, OPS-02)
+- [ ] 01-02-PLAN.md — SQLAlchemy models and Alembic migrations 001–002 (OPS-02 schema)
+- [ ] 01-03-PLAN.md — Path resolution (INFR-04) and migration integration tests
+- [ ] 01-04-PLAN.md — Bootstrap pipeline: in-process Alembic audit, mount validation, startup events (INFR-03, OPS-02)
 
 ### Phase 2: Student Import
 **Goal**: Administrators can import and update student rosters from CSV with reliable row-level validation

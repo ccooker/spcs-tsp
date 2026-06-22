@@ -514,16 +514,15 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 **If A1 matters:** README should document both `docker compose up` path and optional local `uv sync` for IDE support.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Exact nullable columns on deferred tables**
-   - What we know: D-06 requires tables exist; many columns unused until Phases 2–3.
-   - What's unclear: Which student CSV fields are NOT NULL at schema level vs. enforced at import.
-   - Recommendation: Planner makes import-required fields NOT NULL on `students`; staging columns all nullable TEXT.
+1. **Exact nullable columns on deferred tables** — RESOLVED (Plan 01-02)
+   - Decision: Only `students.student_number` is NOT NULL at schema level (TEXT PK per D-08). All other student profile columns, import staging columns, and scan metadata columns are nullable TEXT/Date/Timestamp — import-required field enforcement deferred to Phase 2 CSV validation, not schema NOT NULL gates.
+   - Rationale: D-06 requires tables exist empty; premature NOT NULL constraints would block partial imports during rollout.
 
-2. **testcontainers vs compose-only tests**
-   - What we know: Claude's discretion on pytest scope.
-   - Recommendation: Phase 1 minimum — unit tests for `MountValidator` with `tmp_path`; one integration test running `alembic upgrade head` against compose `db` service or testcontainers Postgres.
+2. **testcontainers vs compose-only tests** — RESOLVED (Plan 01-03)
+   - Decision: Compose-only integration tests against the running `db` service; no `testcontainers` dependency in Phase 1. Unit tests use `tmp_path` fixtures for MountValidator and paths.py.
+   - Rationale: Docker Compose is already required for INFR-01; duplicating Postgres via testcontainers adds dependency without benefit for a two-service stack.
 
 ## Environment Availability
 
