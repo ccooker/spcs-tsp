@@ -1,0 +1,14 @@
+{
+  "ecosystem": "pypi",
+  "config": { "exa_search": false, "brave_search": true, "firecrawl": false, "tavily_search": false },
+  "questions": [
+    { "text": "FastAPI latest stable version and PostgreSQL integration best practices", "kind": "docs", "library": "fastapi", "version": "latest" },
+    { "text": "SQLAlchemy 2.x async PostgreSQL setup with Alembic migrations", "kind": "docs", "library": "sqlalchemy", "version": "2.0" },
+    { "text": "PostgreSQL Docker official image latest stable version", "kind": "web" },
+    { "text": "Python CSV import best practices pandas vs csv module for batch student records", "kind": "web" },
+    { "text": "Docker Compose multi-service Python PostgreSQL production patterns", "kind": "web" },
+    { "text": "Next.js 15 React admin dashboard Bento grid layout libraries 2025", "kind": "web" },
+    { "text": "Pydantic v2 settings and validation for CSV import", "kind": "docs", "library": "pydantic", "version": "2" },
+    { "text": "Typer CLI framework for batch import scan commands Python", "kind": "docs", "library": "typer", "version": "latest" }
+  ]
+}

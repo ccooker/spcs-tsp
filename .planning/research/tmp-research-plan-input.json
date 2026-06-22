@@ -1,0 +1,11 @@
+{
+  "ecosystem": "general",
+  "config": { "exa_search": false, "brave_search": true, "firecrawl": false, "tavily_search": false },
+  "questions": [
+    { "text": "Common mistakes in CSV import to PostgreSQL for student records - encoding, duplicate keys, date parsing", "kind": "web" },
+    { "text": "FERPA compliance pitfalls for student document management systems storing transcripts and photos", "kind": "web" },
+    { "text": "Docker volume mount pitfalls for file scanning applications on Windows host", "kind": "web" },
+    { "text": "File linking by filename convention mistakes - case sensitivity, leading zeros, orphan files", "kind": "web" },
+    { "text": "School student information system document management common failures", "kind": "web" }
+  ]
+}

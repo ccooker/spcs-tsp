@@ -1,0 +1,14 @@
+{
+  "ecosystem": "pypi",
+  "config": { "exa_search": false, "brave_search": true, "firecrawl": false, "tavily_search": false },
+  "questions": [
+    { "text": "FastAPI latest stable version and PostgreSQL integration best practices", "kind": "docs", "library": "fastapi", "version": "latest" },
+    { "text": "SQLAlchemy 2.x with Alembic migrations PostgreSQL Docker setup", "kind": "docs", "library": "sqlalchemy", "version": "2.0" },
+    { "text": "PostgreSQL official Docker image latest stable version", "kind": "web" },
+    { "text": "Python CSV import PostgreSQL batch ETL best practices 2025", "kind": "web" },
+    { "text": "Next.js 15 vs FastAPI backend document management admin dashboard stack", "kind": "web" },
+    { "text": "Prisma vs SQLAlchemy vs Drizzle ORM PostgreSQL Python TypeScript 2025", "kind": "web" },
+    { "text": "Docker Compose multi-service PostgreSQL Python API production patterns", "kind": "web" },
+    { "text": "shadcn ui bento grid dashboard enterprise admin layout", "kind": "web" }
+  ]
+}
