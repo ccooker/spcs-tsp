@@ -1,0 +1,37 @@
+[project]
+name = "spcs"
+version = "0.1.0"
+description = "SPCS Student Transcript System"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "sqlalchemy>=2.0.51",
+    "alembic>=1.18.4",
+    "psycopg[binary]>=3.3.4",
+    "pydantic>=2.13.4",
+    "pydantic-settings>=2.14.2",
+    "typer>=0.26.7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.15.18",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spcs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: marks tests that require a running Docker Compose stack",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
