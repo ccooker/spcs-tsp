@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
+os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://spcs:changeme@localhost:5432/spcs")
+os.environ.setdefault("DATA_ROOT", "/data/Student")
+
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -52,8 +57,6 @@ def test_run_migrations_success_logs_migration_success(
         run_migrations(session, cfg)
 
     mock_upgrade.assert_called_once_with(cfg, "head")
-    event_types = [call.args[1] for call in session.add.call_args_list if call.args]
-    # log_event uses session.add(AuditLog(...))
     added_records = [call.args[0] for call in session.add.call_args_list]
     migration_events = [r for r in added_records if r.event_type == "migration.success"]
     assert len(migration_events) == 1
