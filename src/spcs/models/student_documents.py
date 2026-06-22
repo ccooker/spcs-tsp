@@ -16,7 +16,7 @@ class StudentDocument(Base):
         UniqueConstraint("student_number", "document_type_id", name="uq_student_document"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     student_number: Mapped[str] = mapped_column(
         Text, ForeignKey("students.student_number"), index=True
     )

@@ -11,7 +11,7 @@ class DocumentType(Base):
 
     __tablename__ = "document_types"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(32), unique=True)
     folder_name: Mapped[str] = mapped_column(String(64))
     filename_pattern: Mapped[str] = mapped_column(String(256))

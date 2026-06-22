@@ -13,7 +13,7 @@ class ImportRun(Base):
 
     __tablename__ = "import_runs"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_filename: Mapped[str | None] = mapped_column(Text)

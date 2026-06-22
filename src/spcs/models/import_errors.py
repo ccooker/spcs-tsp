@@ -11,7 +11,7 @@ class ImportError(Base):
 
     __tablename__ = "import_errors"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     import_id: Mapped[int] = mapped_column(ForeignKey("import_runs.id"), index=True)
     row_no: Mapped[int] = mapped_column(Integer)
     error_message: Mapped[str | None] = mapped_column(Text)
