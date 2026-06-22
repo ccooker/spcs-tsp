@@ -30,7 +30,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Startup fails fast with a clear error if any of the six document subfolders are missing or the mount is empty/misconfigured
   4. Database schema stores relative file paths (from `Student/` root) resolvable at runtime via configurable `DATA_ROOT`
   5. Database includes `audit_log` table structure ready to record future import and scan events
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Docker Compose stack, config, DB connectivity, read-only mount (INFR-01, INFR-02)
+- [ ] 01-02-PLAN.md — Full Alembic schema, document type seed, path resolution (INFR-04, OPS-02)
+- [ ] 01-03-PLAN.md — Mount validation, audit startup pipeline, integration tests (INFR-03, OPS-02)
 
 ### Phase 2: Student Import
 **Goal**: Administrators can import and update student rosters from CSV with reliable row-level validation
@@ -79,7 +84,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/TBD | Not started | - |
+| 1. Foundation | 0/3 | Not started | - |
 | 2. Student Import | 0/TBD | Not started | - |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
