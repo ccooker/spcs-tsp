@@ -1,0 +1,9 @@
+.venv
+__pycache__
+.git
+.planning
+.cursor
+.tmp
+*.pyc
+.pytest_cache
+pgdata

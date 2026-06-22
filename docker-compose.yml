@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-spcs}
+      POSTGRES_USER: ${POSTGRES_USER:-spcs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-spcs}:${POSTGRES_PASSWORD:-changeme}@db:5432/${POSTGRES_DB:-spcs}
+      DATA_ROOT: /data/Student
+    volumes:
+      - ./data/Student:/data/Student:ro
+    entrypoint: ["/app/scripts/entrypoint.sh"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
