@@ -44,6 +44,8 @@ class ImportResult:
     rejected: int = 0
     errors: list[tuple[int, str]] = field(default_factory=list)
     header_error: bool = False
+    expected_headers: list[str] = field(default_factory=list)
+    actual_headers: list[str] = field(default_factory=list)
 
 
 class StudentImportService:
@@ -59,7 +61,7 @@ class StudentImportService:
 
     def _run(self, session, path: Path) -> ImportResult:
         source_filename = path.name
-        raw_rows, header_error = self._read_csv(path)
+        raw_rows, header_mismatch = self._read_csv(path)
 
         import_run = ImportRun(
             started_at=datetime.now(UTC),
@@ -73,18 +75,28 @@ class StudentImportService:
         import_id = import_run.id
         logger.info("import started import_id=%s file=%s", import_id, source_filename)
 
-        if header_error is not None:
+        if header_mismatch is not None:
+            expected, actual, header_message = header_mismatch
             import_run.status = "failed"
             import_run.completed_at = datetime.now(UTC)
             import_run.error_count = 1
             import_run.success_count = 0
+            session.add(
+                ImportErrorRow(
+                    import_id=import_id,
+                    row_no=1,
+                    error_message=header_message,
+                )
+            )
             session.commit()
             return ImportResult(
                 import_id=import_id,
                 source_filename=source_filename,
                 rejected=1,
-                errors=[(1, header_error)],
+                errors=[(1, header_message)],
                 header_error=True,
+                expected_headers=expected,
+                actual_headers=actual,
             )
 
         for row_no, raw in enumerate(raw_rows, start=2):
@@ -225,15 +237,18 @@ class StudentImportService:
             rejected=0,
         )
 
-    def _read_csv(self, path: Path) -> tuple[list[dict[str, str]], str | None]:
-        """Read CSV rows; return header error message when headers mismatch."""
+    def _read_csv(
+        self, path: Path
+    ) -> tuple[list[dict[str, str]], tuple[list[str], list[str], str] | None]:
+        """Read CSV rows; return header mismatch details when headers differ."""
         with path.open(encoding="utf-8-sig", newline="") as handle:
             reader = csv.DictReader(handle)
             headers = list(reader.fieldnames or [])
             if headers != CANONICAL_HEADERS:
                 expected = ", ".join(CANONICAL_HEADERS)
                 actual = ", ".join(headers)
-                return [], f"expected headers [{expected}], got [{actual}]"
+                message = f"expected headers [{expected}], got [{actual}]"
+                return [], (CANONICAL_HEADERS, headers, message)
             rows = [{k: (v or "") for k, v in row.items()} for row in reader]
         return rows, None
 

@@ -17,6 +17,9 @@ app.add_typer(import_app, name="import")
 
 
 def _render_summary(result: ImportResult) -> None:
+    console = Console()
+    console.print(f"[bold]Import run ID:[/bold] {result.import_id}")
+
     table = Table(title=f"Import #{result.import_id} — {result.source_filename}")
     table.add_column("Metric", style="cyan")
     table.add_column("Count", justify="right", style="green")
@@ -27,7 +30,17 @@ def _render_summary(result: ImportResult) -> None:
         ("Rejected", result.rejected),
     ]:
         table.add_row(label, str(value))
-    Console().print(table)
+    console.print(table)
+
+    if result.header_error and result.expected_headers:
+        header_table = Table(title="Header Mismatch")
+        header_table.add_column("Expected", style="green")
+        header_table.add_column("Actual", style="red")
+        header_table.add_row(
+            ", ".join(result.expected_headers),
+            ", ".join(result.actual_headers),
+        )
+        console.print(header_table)
 
     if result.errors:
         error_table = Table(title="Row Errors")
@@ -35,7 +48,7 @@ def _render_summary(result: ImportResult) -> None:
         error_table.add_column("Message")
         for row_no, message in result.errors:
             error_table.add_row(str(row_no), message)
-        Console().print(error_table)
+        console.print(error_table)
 
 
 @import_app.command("students")
