@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from spcs.config.settings import Settings
@@ -17,6 +17,7 @@ from spcs.models.document_types import DocumentType
 from spcs.models.scan_orphans import ScanOrphan
 from spcs.models.scan_runs import ScanRun
 from spcs.models.student_documents import StudentDocument
+from spcs.paths import resolve_document_path
 from spcs.services.audit import log_event
 from spcs.services.filename_matcher import (
     canonical_basename,
@@ -143,6 +144,22 @@ class DocumentScanService:
                 }
             )
 
+        seen_keys = {
+            (row["student_number"], row["document_type_id"]) for row in upsert_rows
+        }
+
+        existing_links = {
+            (row.student_number, row.document_type_id): row.relative_path
+            for row in session.scalars(select(StudentDocument)).all()
+        }
+
+        links_updated = 0
+        for row in upsert_rows:
+            key = (row["student_number"], row["document_type_id"])
+            prior_path = existing_links.get(key)
+            if prior_path is not None and prior_path != row["relative_path"]:
+                links_updated += 1
+
         for offset in range(0, len(upsert_rows), _UPSERT_CHUNK_SIZE):
             chunk = upsert_rows[offset : offset + _UPSERT_CHUNK_SIZE]
             if not chunk:
@@ -164,7 +181,23 @@ class DocumentScanService:
         if orphan_entries:
             session.execute(insert(ScanOrphan).values(orphan_entries))
 
-        files_linked = len(upsert_rows)
+        links_cleared = 0
+        for doc in list(session.scalars(select(StudentDocument)).all()):
+            if doc.student_number not in student_numbers:
+                continue
+
+            try:
+                stored_exists = resolve_document_path(
+                    data_root, doc.relative_path
+                ).is_file()
+            except ValueError:
+                stored_exists = False
+
+            if not stored_exists:
+                session.delete(doc)
+                links_cleared += 1
+
+        files_linked = session.scalar(select(func.count()).select_from(StudentDocument)) or 0
         orphans_found = len(orphan_entries)
 
         scan_run.completed_at = datetime.now(UTC)
@@ -175,11 +208,13 @@ class DocumentScanService:
         session.commit()
 
         logger.info(
-            "scan completed scan_run_id=%s scanned=%s linked=%s orphans=%s",
+            "scan completed scan_run_id=%s scanned=%s linked=%s orphans=%s cleared=%s updated=%s",
             scan_run_id,
             files_scanned,
             files_linked,
             orphans_found,
+            links_cleared,
+            links_updated,
         )
 
         _log_scan_event(
@@ -191,6 +226,8 @@ class DocumentScanService:
             "files_scanned": files_scanned,
             "files_linked": files_linked,
             "orphans_found": orphans_found,
+            "links_cleared": links_cleared,
+            "links_updated": links_updated,
         }
         if duplicate_skips:
             completed_details["duplicate_skips"] = duplicate_skips
@@ -204,6 +241,8 @@ class DocumentScanService:
             files_scanned=files_scanned,
             files_linked=files_linked,
             orphans_found=orphans_found,
+            links_cleared=links_cleared,
+            links_updated=links_updated,
         )
 
 
