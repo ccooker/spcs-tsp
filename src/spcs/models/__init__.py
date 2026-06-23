@@ -4,6 +4,7 @@ from spcs.models.audit_log import AuditLog
 from spcs.models.document_types import DocumentType
 from spcs.models.import_errors import ImportError
 from spcs.models.import_runs import ImportRun
+from spcs.models.scan_orphans import ScanOrphan
 from spcs.models.scan_runs import ScanRun
 from spcs.models.student_documents import StudentDocument
 from spcs.models.students import Student
@@ -14,6 +15,7 @@ __all__ = [
     "DocumentType",
     "ImportError",
     "ImportRun",
+    "ScanOrphan",
     "ScanRun",
     "Student",
     "StudentDocument",

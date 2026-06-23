@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from spcs.models.document_types import DocumentType
+from spcs.models.scan_orphans import ScanOrphan
 from spcs.models.scan_runs import ScanRun
 from spcs.models.student_documents import StudentDocument
 from spcs.models.students import Student
@@ -102,8 +103,6 @@ def test_scan_persists_orphans(
 
     assert result.orphans_found >= 1
     assert result.scan_run_id > 0
-
-    from spcs.models.scan_orphans import ScanOrphan
 
     session = SessionLocal()
     try:

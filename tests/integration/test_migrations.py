@@ -12,6 +12,7 @@ EXPECTED_TABLES = (
     "audit_log",
     "import_runs",
     "scan_runs",
+    "scan_orphans",
     "students_staging",
     "import_errors",
 )

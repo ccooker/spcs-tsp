@@ -12,6 +12,7 @@ from spcs.models import (  # noqa: F401 — register models on metadata
     DocumentType,
     ImportError,
     ImportRun,
+    ScanOrphan,
     ScanRun,
     Student,
     StudentDocument,
