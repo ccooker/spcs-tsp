@@ -19,6 +19,7 @@ from spcs.models.import_runs import ImportRun
 from spcs.models.students import Student
 from spcs.models.students_staging import StudentsStaging
 from spcs.schemas.student_csv import CANONICAL_HEADERS, StudentCsvRow
+from spcs.services.audit import log_event
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,15 @@ class StudentImportService:
 
         import_id = import_run.id
         logger.info("import started import_id=%s file=%s", import_id, source_filename)
+        session.commit()
+        _log_import_event(
+            "import.started",
+            {
+                "import_id": import_id,
+                "source_filename": source_filename,
+                "total_rows": len(raw_rows),
+            },
+        )
 
         if header_mismatch is not None:
             expected, actual, header_message = header_mismatch
@@ -89,6 +99,16 @@ class StudentImportService:
                 )
             )
             session.commit()
+            _log_import_event(
+                "import.failed",
+                {
+                    "import_id": import_id,
+                    "source_filename": source_filename,
+                    "rejected": 1,
+                    "error_count": 1,
+                    "header_mismatch": True,
+                },
+            )
             return ImportResult(
                 import_id=import_id,
                 source_filename=source_filename,
@@ -166,6 +186,16 @@ class StudentImportService:
             import_run.error_count = len(errors)
             import_run.success_count = 0
             session.commit()
+            _log_import_event(
+                "import.failed",
+                {
+                    "import_id": import_id,
+                    "source_filename": source_filename,
+                    "rejected": len(errors),
+                    "error_count": len(errors),
+                    "header_mismatch": False,
+                },
+            )
             return ImportResult(
                 import_id=import_id,
                 source_filename=source_filename,
@@ -198,7 +228,9 @@ class StudentImportService:
 
         stmt = insert(Student).values(upsert_rows)
         update_cols = {
-            c.name: getattr(stmt.excluded, c.name)
+            c.name: func.coalesce(
+                getattr(stmt.excluded, c.name), getattr(Student, c.name)
+            )
             for c in Student.__table__.columns
             if c.name not in ("student_number", "created_at")
         }
@@ -226,6 +258,18 @@ class StudentImportService:
             accepted,
             created,
             updated,
+        )
+
+        _log_import_event(
+            "import.completed",
+            {
+                "import_id": import_id,
+                "source_filename": source_filename,
+                "accepted": accepted,
+                "created": created,
+                "updated": updated,
+                "rejected": 0,
+            },
         )
 
         return ImportResult(
@@ -273,6 +317,15 @@ class StudentImportService:
             for row_no in row_nos:
                 errors.append((row_no, message))
         return errors
+
+
+def _log_import_event(event_type: str, details: dict) -> None:
+    """Write import lifecycle event after main transaction commit (Pitfall 6)."""
+    audit_session = SessionLocal()
+    try:
+        log_event(audit_session, event_type, details, actor="system")
+    finally:
+        audit_session.close()
 
 
 def _parse_optional_date(value: str | None):
