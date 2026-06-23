@@ -14,7 +14,7 @@ Deliver the core admin loop for document completeness: stand up a Docker + Postg
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Docker stack, schema, mount validation, and audit-ready config (completed 2026-06-22)
-- [ ] **Phase 2: Student Import** - CSV import with validation, upsert, and normalization
+- [x] **Phase 2: Student Import** - CSV import with validation, upsert, and normalization (completed 2026-06-23)
 - [ ] **Phase 3: File Discovery & Linking** - Scan six folders and link files to students by convention
 - [ ] **Phase 4: Completeness & Operations** - Missing-doc flags, reports, re-scan, and full CLI workflow
 
@@ -67,7 +67,7 @@ Plans:
   4. Student numbers are stored as normalized text that preserves leading zeros so they match filename conventions
   5. Import finishes with a summary showing accepted, rejected, and updated counts plus listable error details
 
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -80,7 +80,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 02-03-PLAN.md — Re-import upsert, blank-keep-existing, audit, file sanity warning (STUD-01, STUD-03, STUD-05)
+- [x] 02-03-PLAN.md — Re-import upsert, blank-keep-existing, audit, file sanity warning (STUD-01, STUD-03, STUD-05)
 
 ### Phase 3: File Discovery & Linking
 
@@ -123,6 +123,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
-| 2. Student Import | 2/3 | In Progress|  |
+| 2. Student Import | 3/3 | Complete   | 2026-06-23 |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |

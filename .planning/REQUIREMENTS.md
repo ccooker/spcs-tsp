@@ -16,7 +16,7 @@
 
 - [x] **STUD-01**: Admin can import students from a CSV file with fields: student number, name, class/year, date of birth, gender, contact, enrollment dates
 - [x] **STUD-02**: Import validates required fields per row and rejects invalid rows with row-level error messages (does not silently skip)
-- [ ] **STUD-03**: Import upserts students by student number (create new, update existing on re-import)
+- [x] **STUD-03**: Import upserts students by student number (create new, update existing on re-import)
 - [x] **STUD-04**: Student numbers are stored as text with consistent normalization (preserves leading zeros) so they match filename conventions
 - [x] **STUD-05**: Import returns a summary: accepted, rejected, updated counts plus downloadable/listable error details
 
@@ -99,7 +99,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | OPS-02 | Phase 1 | Pending |
 | STUD-01 | Phase 2 | Complete |
 | STUD-02 | Phase 2 | Complete |
-| STUD-03 | Phase 2 | Pending |
+| STUD-03 | Phase 2 | Complete |
 | STUD-04 | Phase 2 | Complete |
 | STUD-05 | Phase 2 | Complete |
 | LINK-01 | Phase 3 | Pending |
