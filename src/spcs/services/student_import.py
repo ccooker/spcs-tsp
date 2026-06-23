@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import logging
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -103,11 +104,14 @@ class StudentImportService:
             )
 
         validated: list[StudentCsvRow] = []
+        valid_by_row: dict[int, StudentCsvRow] = {}
         errors: list[tuple[int, str]] = []
 
         for row_no, raw in enumerate(raw_rows, start=2):
             try:
-                validated.append(StudentCsvRow.model_validate(raw))
+                row = StudentCsvRow.model_validate(raw)
+                validated.append(row)
+                valid_by_row[row_no] = row
             except ValidationError as exc:
                 message = "; ".join(
                     f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
@@ -127,6 +131,22 @@ class StudentImportService:
                     row_no,
                     raw.get("student_number", ""),
                 )
+
+        duplicate_errors = self._detect_duplicate_errors(valid_by_row)
+        for row_no, message in duplicate_errors:
+            errors.append((row_no, message))
+            session.add(
+                ImportErrorRow(
+                    import_id=import_id,
+                    row_no=row_no,
+                    error_message=message,
+                )
+            )
+            logger.info(
+                "import duplicate rejected import_id=%s row_no=%s",
+                import_id,
+                row_no,
+            )
 
         if errors:
             import_run.status = "failed"
@@ -216,6 +236,28 @@ class StudentImportService:
                 return [], f"expected headers [{expected}], got [{actual}]"
             rows = [{k: (v or "") for k, v in row.items()} for row in reader]
         return rows, None
+
+    @staticmethod
+    def _detect_duplicate_errors(
+        valid_by_row: dict[int, StudentCsvRow],
+    ) -> list[tuple[int, str]]:
+        """Flag every row sharing a normalized student_number per D-13."""
+        by_number: dict[str, list[int]] = defaultdict(list)
+        for row_no, row in valid_by_row.items():
+            by_number[row.student_number].append(row_no)
+
+        errors: list[tuple[int, str]] = []
+        for student_number, row_nos in by_number.items():
+            if len(row_nos) <= 1:
+                continue
+            conflict_list = ", ".join(str(r) for r in sorted(row_nos))
+            message = (
+                f"duplicate student_number {student_number} "
+                f"conflicts with rows {conflict_list}"
+            )
+            for row_no in row_nos:
+                errors.append((row_no, message))
+        return errors
 
 
 def _parse_optional_date(value: str | None):
