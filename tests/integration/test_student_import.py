@@ -36,17 +36,23 @@ def test_import_valid_csv(database_url: str | None) -> None:
 
     assert result.rejected == 0
     assert result.header_error is False
+    assert result.accepted == 2
 
     session = SessionLocal()
     try:
         count_after = session.scalar(select(func.count()).select_from(Student)) or 0
-        assert count_after >= count_before + 2
+        assert count_after >= count_before
 
         student = session.scalar(
             select(Student).where(Student.student_number == "011018")
         )
         assert student is not None
         assert student.full_name == "Jane Doe"
+
+        other = session.scalar(
+            select(Student).where(Student.student_number == "220019")
+        )
+        assert other is not None
     finally:
         session.close()
 

@@ -50,6 +50,12 @@ def _render_summary(result: ImportResult) -> None:
             error_table.add_row(str(row_no), message)
         console.print(error_table)
 
+    if result.missing_file_count > 0:
+        console.print(
+            f"[yellow]Warning:[/yellow] {result.missing_file_count} imported student(s) "
+            "have no matching files in any document folder."
+        )
+
 
 @import_app.command("students")
 def import_students(
