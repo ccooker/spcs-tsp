@@ -15,13 +15,14 @@ from sqlalchemy.dialects.postgresql import insert
 
 from spcs.config.settings import Settings
 from spcs.db.session import SessionLocal
+from spcs.models.document_types import DocumentType
 from spcs.models.import_errors import ImportError as ImportErrorRow
 from spcs.models.import_runs import ImportRun
 from spcs.models.students import Student
 from spcs.models.students_staging import StudentsStaging
 from spcs.schemas.student_csv import CANONICAL_HEADERS, StudentCsvRow
 from spcs.services.audit import log_event
-from spcs.services.mount_validator import DEFAULT_FOLDERS, ScanDepth
+from spcs.services.filename_matcher import student_has_matching_file
 
 logger = logging.getLogger(__name__)
 
@@ -50,15 +51,6 @@ class ImportResult:
     expected_headers: list[str] = field(default_factory=list)
     actual_headers: list[str] = field(default_factory=list)
     missing_file_count: int = 0
-
-
-_PDF_PREFIXES: dict[str, str] = {
-    "Academic": "AC",
-    "ECA": "ECA",
-    "Reference": "R",
-    "Testimonial": "T",
-    "Transcript": "TR",
-}
 
 
 class StudentImportService:
@@ -345,9 +337,15 @@ def count_students_without_files(data_root: Path | None, student_numbers: list[s
             logger.warning("file sanity check skipped: DATA_ROOT unavailable")
         return 0
 
+    session = SessionLocal()
+    try:
+        document_types = list(session.scalars(select(DocumentType)).all())
+    finally:
+        session.close()
+
     missing = 0
     for student_number in student_numbers:
-        if not _student_has_matching_file(data_root, student_number):
+        if not student_has_matching_file(data_root, student_number, document_types):
             missing += 1
     return missing
 
@@ -359,31 +357,6 @@ def _resolve_data_root() -> Path | None:
     except Exception as exc:
         logger.warning("file sanity check skipped: could not load settings: %s", exc)
         return None
-
-
-def _student_has_matching_file(data_root: Path, student_number: str) -> bool:
-    """Return True when any document folder contains a file for the student number."""
-    for folder in DEFAULT_FOLDERS:
-        folder_path = data_root / folder.name
-        if not folder_path.is_dir():
-            continue
-
-        if folder.name == "Picture":
-            for ext in ("jpg", "JPG"):
-                pattern = f"{student_number}.{ext}"
-                if folder.scan_depth == ScanDepth.RECURSIVE:
-                    if any(folder_path.rglob(pattern)):
-                        return True
-                elif (folder_path / pattern).is_file():
-                    return True
-            continue
-
-        prefix = _PDF_PREFIXES.get(folder.name, "")
-        pdf_path = folder_path / f"{prefix}{student_number}.pdf"
-        if pdf_path.is_file():
-            return True
-
-    return False
 
 
 def _log_import_event(event_type: str, details: dict) -> None:

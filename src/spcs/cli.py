@@ -9,11 +9,15 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from spcs.services.document_scan import DocumentScanService, ScanResult
+from spcs.services.mount_validator import MountValidationError
 from spcs.services.student_import import ImportResult, StudentImportService
 
 app = typer.Typer()
 import_app = typer.Typer()
+scan_app = typer.Typer()
 app.add_typer(import_app, name="import")
+app.add_typer(scan_app, name="scan")
 
 
 def _render_summary(result: ImportResult) -> None:
@@ -57,6 +61,24 @@ def _render_summary(result: ImportResult) -> None:
         )
 
 
+def _render_scan_summary(result: ScanResult) -> None:
+    console = Console()
+    console.print(f"[bold]Scan run ID:[/bold] {result.scan_run_id}")
+
+    table = Table(title=f"Document Scan #{result.scan_run_id}")
+    table.add_column("Metric", style="cyan")
+    table.add_column("Count", justify="right", style="green")
+    for label, value in [
+        ("Files scanned", result.files_scanned),
+        ("Files linked", result.files_linked),
+        ("Orphans found", result.orphans_found),
+        ("Links cleared", result.links_cleared),
+        ("Links updated", result.links_updated),
+    ]:
+        table.add_row(label, str(value))
+    console.print(table)
+
+
 @import_app.command("students")
 def import_students(
     file: Annotated[
@@ -70,3 +92,16 @@ def import_students(
     _render_summary(result)
     if result.rejected > 0 or result.header_error:
         raise typer.Exit(code=1)
+
+
+@scan_app.command("documents")
+def scan_documents() -> None:
+    """Scan document folders and link files to student records."""
+    console = Console()
+    service = DocumentScanService()
+    try:
+        result = service.run()
+    except MountValidationError as exc:
+        console.print(f"[red]Mount validation failed:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+    _render_scan_summary(result)

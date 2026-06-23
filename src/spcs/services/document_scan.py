@@ -144,10 +144,6 @@ class DocumentScanService:
                 }
             )
 
-        seen_keys = {
-            (row["student_number"], row["document_type_id"]) for row in upsert_rows
-        }
-
         existing_links = {
             (row.student_number, row.document_type_id): row.relative_path
             for row in session.scalars(select(StudentDocument)).all()
