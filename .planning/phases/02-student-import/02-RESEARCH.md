@@ -555,18 +555,21 @@ Use `MountValidator.DEFAULT_FOLDERS` scan depths for a more accurate check (recu
 | A3 | Row numbers in errors use 1-based CSV line numbers (header = line 1, first data row = line 2) | Common Pitfalls | Admin confusion if 0-based — document in CLI output |
 | A4 | File sanity check uses simple existence probe, not Phase 3 case-insensitive prefix rules | Code Examples | May false-negative on case variants — acceptable for non-blocking warning |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should staging rows be deleted after successful import?**
    - What we know: Schema supports retention keyed by `import_id`.
    - Recommendation: Retain staging rows for audit/debug; optional cleanup job deferred. No delete required for MVP.
+   - **RESOLVED:** Retain staging rows per import_id; no post-success delete in MVP (Plan 02-02 Pattern 2).
 
 2. **Console script vs `python -m spcs.cli`?**
    - What we know: Phase 1 uses `python -m spcs.bootstrap`; STACK.md recommends `spcs` entry point.
    - Recommendation: Add `[project.scripts] spcs = "spcs.cli:app"` for OPS-01 alignment.
+   - **RESOLVED:** Add `[project.scripts] spcs = "spcs.cli:app"` in Plan 02-01 Task 3.
 
 3. **`import_runs.status` values?**
    - Recommendation: `running`, `completed`, `failed` (planner discretion per D-16).
+   - **RESOLVED:** Use `running`, `completed`, `failed` enum values in Plans 02-02 and 02-03.
 
 ## Environment Availability
 
