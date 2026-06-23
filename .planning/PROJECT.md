@@ -14,15 +14,18 @@ Administrators can import a batch of students and immediately see which document
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Import student records from CSV into PostgreSQL — Validated in Phase 2
+- [x] Scan `data/Student/` subfolders and link existing files to students by naming convention — Validated in Phase 3
+- [x] Apply filename conventions (Picture `.jpg`, Academic `AC`, ECA, Reference, Testimonial, Transcript prefixes) — Validated in Phase 3
+- [x] Idempotent re-scan with stale link reconciliation — Validated in Phase 3
+- [x] Orphan file detection (files on disk with no matching student) — Validated in Phase 3
 
 ### Active
 
-- [ ] Import student records from CSV into PostgreSQL (extended fields: student number, name, class/year, DOB, gender, contact, enrollment dates)
-- [ ] Scan `data/Student/` subfolders (Picture, Academic, ECA, Reference, Testimonial, Transcript) and link existing files to students by student number
-- [ ] Apply filename conventions: `{student_number}.jpg`, `AC{student_number}.pdf`, `ECA{student_number}.pdf`, `R{student_number}.pdf`, `T{student_number}.pdf`, `TR{student_number}.pdf`
 - [ ] Flag missing document types per student (which categories have no matching file)
-- [ ] Run as Docker services with PostgreSQL
+- [ ] Completeness reports and per-student document checklists
+- [ ] Full CLI workflow (import + scan + report)
+- [ ] Run as Docker services with PostgreSQL (foundation in place; ops polish in Phase 4)
 
 ### Out of Scope
 
@@ -52,8 +55,8 @@ Administrators can import a batch of students and immediately see which document
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| CSV import for student records | Batch onboarding of existing student data | — Pending |
-| v1 = scan + DB link only (no web) | Focus first module on getting existing files linked correctly | — Pending |
+| CSV import for student records | Batch onboarding of existing student data | Validated Phase 2 |
+| v1 = scan + DB link only (no web) | Focus first module on getting existing files linked correctly | Validated Phase 3 |
 | Flag missing files per category | Admins need visibility into incomplete student dossiers | — Pending |
 | Enterprise Bento grid UI (future) | User preference for admin dashboard aesthetic | — Pending |
 | No backend language preference | Let research pick best fit for import/scan workloads | — Pending |
@@ -77,4 +80,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-21 after initialization*
+*Last updated: 2026-06-23 after Phase 3 (File Discovery & Linking) complete*
