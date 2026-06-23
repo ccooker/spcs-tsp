@@ -70,7 +70,7 @@ Each task was committed atomically:
 2. **Task 2: Stale link reconciliation and idempotent re-scan** - `11384c9` (feat)
 3. **Task 3: CLI scan command, import matcher refactor, full suite** - `bf0cb7e` (feat)
 
-**Plan metadata:** pending (this commit)
+**Plan metadata:** `9d08729` (docs: complete plan)
 
 ## Files Created/Modified
 
