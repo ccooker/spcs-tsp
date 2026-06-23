@@ -67,7 +67,7 @@ Plans:
   4. Student numbers are stored as normalized text that preserves leading zeros so they match filename conventions
   5. Import finishes with a summary showing accepted, rejected, and updated counts plus listable error details
 
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 
 Plans:
 **Wave 1**
@@ -76,7 +76,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 02-02-PLAN.md — Row validation, duplicates, all-or-nothing commit, error reporting (STUD-02, STUD-05)
+- [x] 02-02-PLAN.md — Row validation, duplicates, all-or-nothing commit, error reporting (STUD-02, STUD-05)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -123,6 +123,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
-| 2. Student Import | 1/3 | In Progress|  |
+| 2. Student Import | 2/3 | In Progress|  |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
