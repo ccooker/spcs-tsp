@@ -12,6 +12,8 @@ from spcs.models.students import Student
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures" / "csv"
 VALID_CSV = FIXTURES_DIR / "valid.csv"
 BAD_DATE_CSV = FIXTURES_DIR / "bad_date.csv"
+REIMPORT_UPDATE_CSV = FIXTURES_DIR / "reimport_update.csv"
+REIMPORT_BLANK_CSV = FIXTURES_DIR / "reimport_blank.csv"
 
 
 @pytest.mark.integration
@@ -90,5 +92,83 @@ def test_import_summary_and_errors(database_url: str | None) -> None:
 
         count_after = session.scalar(select(func.count()).select_from(Student)) or 0
         assert count_after == count_before
+    finally:
+        session.close()
+
+
+@pytest.mark.integration
+def test_reimport_upserts(database_url: str | None) -> None:
+    """Re-import updates existing student without duplicate row (STUD-03)."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+    from spcs.services.student_import import StudentImportService
+
+    service = StudentImportService()
+
+    service.run(VALID_CSV)
+
+    session = SessionLocal()
+    try:
+        student_before = session.scalar(
+            select(Student).where(Student.student_number == "011018")
+        )
+        assert student_before is not None
+        updated_at_before = student_before.updated_at
+    finally:
+        session.close()
+
+    result = service.run(REIMPORT_UPDATE_CSV)
+
+    assert result.created == 0
+    assert result.updated == 1
+    assert result.rejected == 0
+
+    session = SessionLocal()
+    try:
+        count = session.scalar(select(func.count()).select_from(Student)) or 0
+        assert count >= 2
+
+        student = session.scalar(
+            select(Student).where(Student.student_number == "011018")
+        )
+        assert student is not None
+        assert student.full_name == "Jane Doe Updated"
+        assert student.class_name == "4A"
+        assert student.updated_at is not None
+        assert student.updated_at >= updated_at_before
+    finally:
+        session.close()
+
+
+@pytest.mark.integration
+def test_reimport_blank_keeps_existing(database_url: str | None) -> None:
+    """Blank optional fields on re-import preserve existing DB values per D-14."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+    from spcs.services.student_import import StudentImportService
+
+    service = StudentImportService()
+
+    service.run(VALID_CSV)
+    service.run(REIMPORT_UPDATE_CSV)
+    result = service.run(REIMPORT_BLANK_CSV)
+
+    assert result.updated == 1
+    assert result.created == 0
+    assert result.rejected == 0
+
+    session = SessionLocal()
+    try:
+        student = session.scalar(
+            select(Student).where(Student.student_number == "011018")
+        )
+        assert student is not None
+        assert student.full_name == "Jane Doe Updated"
+        assert student.class_name == "4A"
+        assert student.year == "2025"
     finally:
         session.close()
