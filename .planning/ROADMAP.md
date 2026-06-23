@@ -96,12 +96,12 @@ Plans:
   4. Running scan again updates existing links without creating duplicate records
   5. Files on disk with no matching student record are detected and reported as orphans separately from matched links
 
-**Plans**: 3 plans
+**Plans**: 1/3 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 03-01-PLAN.md — Shared filename matcher, fixtures, and walk-depth unit tests (LINK-01, LINK-03)
+- [x] 03-01-PLAN.md — Shared filename matcher, fixtures, and walk-depth unit tests (LINK-01, LINK-03)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -137,5 +137,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
 | 2. Student Import | 3/3 | Complete    | 2026-06-23 |
-| 3. File Discovery & Linking | 0/3 | Not started | - |
+| 3. File Discovery & Linking | 1/3 | In Progress|  |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
