@@ -9,6 +9,14 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from sqlalchemy.exc import SQLAlchemyError
+
+from spcs.services.completeness import (
+    ChecklistRow,
+    CompletenessService,
+    StudentHeader,
+    StudentNotFoundError,
+)
 from spcs.services.document_scan import DocumentScanService, ScanResult
 from spcs.services.mount_validator import MountValidationError
 from spcs.services.student_import import ImportResult, StudentImportService
@@ -16,8 +24,10 @@ from spcs.services.student_import import ImportResult, StudentImportService
 app = typer.Typer()
 import_app = typer.Typer()
 scan_app = typer.Typer()
+report_app = typer.Typer()
 app.add_typer(import_app, name="import")
 app.add_typer(scan_app, name="scan")
+app.add_typer(report_app, name="report")
 
 
 def _render_summary(result: ImportResult) -> None:
@@ -105,3 +115,47 @@ def scan_documents() -> None:
         console.print(f"[red]Mount validation failed:[/red] {exc}")
         raise typer.Exit(code=1) from exc
     _render_scan_summary(result)
+
+
+def _render_student_checklist(header: StudentHeader, rows: list[ChecklistRow]) -> None:
+    console = Console()
+    console.print(f"[bold]Student:[/bold] {header.student_number}")
+    console.print(f"[bold]Name:[/bold] {header.full_name or ''}")
+    console.print(f"[bold]Class:[/bold] {header.class_name or ''}")
+    console.print(f"[bold]Year:[/bold] {header.year or ''}")
+    console.print(f"[bold]Score:[/bold] {header.score}")
+
+    table = Table(title=f"Document Checklist — {header.student_number}")
+    table.add_column("Type", style="cyan")
+    table.add_column("Status")
+    table.add_column("Path")
+    for row in rows:
+        status_style = "green" if row.status == "Present" else "red"
+        table.add_row(
+            row.document_type_name,
+            f"[{status_style}]{row.status}[/{status_style}]",
+            row.path,
+        )
+    console.print(table)
+
+
+@report_app.command("student")
+def report_student(
+    student_number: Annotated[str, typer.Argument(help="Student number to report on")],
+) -> None:
+    """Show per-student document checklist with present paths and MISSING labels."""
+    console = Console()
+    service = CompletenessService()
+    try:
+        header, rows = service.get_checklist(student_number)
+    except StudentNotFoundError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    except ValueError as exc:
+        console.print(f"[red]Invalid student number:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+    except SQLAlchemyError as exc:
+        console.print(f"[red]Database error:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    _render_student_checklist(header, rows)
