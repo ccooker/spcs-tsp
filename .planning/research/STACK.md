@@ -18,7 +18,7 @@
 | **Alembic** | 1.18.4 | Schema migrations | Official SQLAlchemy migration tool; version-controlled DDL for student/document tables | HIGH |
 | **Pydantic** | 2.13.4 | CSV row validation, API schemas | Validates extended student fields at import boundary; single model definition for CLI + future API | HIGH |
 | **pydantic-settings** | 2.14.2 | Config from env/Docker | Loads `DATABASE_URL`, `STUDENT_DATA_ROOT`, etc. from Compose env; security patch current as of June 2026 | HIGH |
-| **PostgreSQL** | 17.10 (`postgres:17-bookworm`) | Primary datastore | Required by project; PG 17 keeps standard `/var/lib/postgresql/data` volume mount (PG 18 changed PGDATA layout — unnecessary migration risk for v1) | HIGH |
+| **PostgreSQL** | 17.10 (`postgres:17.10-bookworm`) | Primary datastore | Required by project; PG 17 keeps standard `/var/lib/postgresql/data` volume mount (PG 18 changed PGDATA to `/var/lib/postgresql/18/docker` — unnecessary migration risk for v1) | HIGH |
 | **Docker Compose** | v2 plugin (Compose Spec) | Local + deployment orchestration | Standard for multi-service Postgres + app + future web; bind-mount `data/Student/` read-only into scan service | HIGH |
 | **uv** | 0.11.23 | Dependency/project management | Replaces pip+Poetry+venv; 10–100× faster installs; lockfile for reproducible Docker builds; same Astral ecosystem as Ruff | HIGH |
 
@@ -37,8 +37,8 @@
 
 | Technology | Version | Purpose | Why Recommended | Confidence |
 |------------|---------|---------|-----------------|------------|
-| **Next.js** | 16.x | Admin SPA/SSR framework | Current stable generation (supersedes 15); App Router, API route proxy to FastAPI | MEDIUM |
-| **React** | 19.x | UI library | Bundled with Next.js 16; enterprise component ecosystem | MEDIUM |
+| **Next.js** | ≥16.0.7 | Admin SPA/SSR framework | Current stable generation (supersedes 15); App Router, API route proxy to FastAPI; **minimum 16.0.7** for CVE-2025-66478 (RSC RCE) | MEDIUM |
+| **React** | ≥19.2.1 | UI library | Bundled with Next.js 16; **minimum 19.2.1** for CVE-2025-55182 (RSC RCE) | MEDIUM |
 | **TypeScript** | 5.x | Frontend type safety | Standard for admin dashboards; catches API contract drift | HIGH |
 | **Tailwind CSS** | v4 | Styling | Utility-first; CSS Grid for Bento layouts without extra layout framework | MEDIUM |
 | **shadcn/ui** | latest registry | Component library | Enterprise admin look; official Bento grid blocks; accessible primitives | MEDIUM |
@@ -72,7 +72,7 @@ uv add "fastapi>=0.138.0" "typer>=0.26.7" "sqlalchemy>=2.0.51" \
 uv add --dev "pytest>=8.3" "ruff>=0.15.18" "httpx>=0.28"
 
 # Future API phase (add when building REST layer)
-uv add "asyncpg>=0.31.0" "uvicorn[standard]>=0.34.0"
+uv add "asyncpg>=0.31.0" "uvicorn[standard]>=0.49.0"
 
 # Future web admin (separate package.json in web/)
 # npx create-next-app@latest web --typescript --tailwind --app
@@ -83,7 +83,7 @@ uv add "asyncpg>=0.31.0" "uvicorn[standard]>=0.34.0"
 ```yaml
 services:
   db:
-    image: postgres:17-bookworm
+    image: postgres:17.10-bookworm
     volumes:
       - pgdata:/var/lib/postgresql/data
     environment:
@@ -169,7 +169,8 @@ services:
 | psycopg 3.3.4 | PostgreSQL 17.10 | Supports PG 10–18; driver verified against PG 17 |
 | asyncpg 0.31.0 | PostgreSQL 17.10 | Add in API phase; do not mix sync/async sessions in same request |
 | pydantic-settings 2.14.2 | Pydantic 2.13.x | Must stay on same major; ≥2.14.2 for secrets symlink security fix |
-| Next.js 16.x | React 19.x, Tailwind v4 | Match versions from create-next-app template; do not mix Next 15 + React 19 |
+| Next.js ≥16.0.7 | React ≥19.2.1, Tailwind v4 | Match versions from create-next-app template; patch floor for RSC CVEs (Dec 2025) |
+| uvicorn 0.49.0 | FastAPI 0.138, Python ≥3.10 | ASGI server for API phase; use `[standard]` extra for httptools + uvloop |
 | uv 0.11.x | Ruff 0.15.x | Both Astral; use `uv add --dev ruff` |
 
 **SQLAlchemy connection URLs:**
@@ -235,6 +236,8 @@ spcs-tsp/
 | [uv 0.11.23 docs](https://docs.astral.sh/uv/getting-started/installation/) | Install/current version | HIGH |
 | [PyPI: ruff 0.15.18](https://pypi.org/project/ruff/) | Dev tooling | HIGH |
 | [Next.js 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16) | Current frontend generation | MEDIUM |
+| [PyPI: uvicorn 0.49.0](https://pypi.org/project/uvicorn/) | ASGI server version | HIGH |
+| [React RSC CVE advisory](https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components) | Minimum React/Next patch levels | HIGH |
 | [shadcn Bento grid blocks](https://www.shadcn.io/blocks/hero-bento-grid) | Bento layout pattern | MEDIUM |
 
 ---

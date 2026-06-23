@@ -1,0 +1,1 @@
+{"content":"Open CSV with encoding=utf-8-sig and newline='' before csv.DictReader to strip UTF-8 BOM from first header without breaking non-BOM files. Compare fieldnames to canonical header list before processing rows.","source":"web","provider":"websearch","confidence":"MEDIUM","fetched_at":"2026-06-22T23:27:23.001Z","ttl":86400000,"kind":"web"}

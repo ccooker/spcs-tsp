@@ -1,0 +1,10 @@
+{
+  "ecosystem": "pypi",
+  "config": { "exa_search": false, "brave_search": false, "firecrawl": false, "tavily_search": false },
+  "questions": [
+    { "text": "SQLAlchemy 2.0 PostgreSQL INSERT ON CONFLICT DO UPDATE upsert pattern with conditional field updates", "kind": "docs", "library": "sqlalchemy", "version": "2.0.51" },
+    { "text": "Typer CLI subcommands file path argument and Rich table output patterns", "kind": "docs", "library": "typer", "version": "0.26.7" },
+    { "text": "Python stdlib csv module UTF-8 BOM handling and DictReader best practices", "kind": "web" },
+    { "text": "Pydantic v2 date validation ISO 8601 YYYY-MM-DD and rejecting Excel serial numbers", "kind": "docs", "library": "pydantic", "version": "2.13.4" }
+  ]
+}

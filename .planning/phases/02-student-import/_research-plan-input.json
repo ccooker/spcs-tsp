@@ -1,0 +1,12 @@
+{
+  "ecosystem": "pypi",
+  "config": { "exa_search": false, "brave_search": false, "firecrawl": false, "tavily_search": false },
+  "questions": [
+    { "text": "How to implement Typer CLI subcommands with file path argument and exit codes?", "kind": "docs", "library": "typer", "version": "0.26.7" },
+    { "text": "SQLAlchemy 2.0 PostgreSQL INSERT ON CONFLICT DO UPDATE upsert pattern with partial update (COALESCE/excluded)", "kind": "docs", "library": "sqlalchemy", "version": "2.0.51" },
+    { "text": "Python csv module UTF-8 BOM handling and DictReader best practices", "kind": "web" },
+    { "text": "PostgreSQL ON CONFLICT cannot affect row a second time duplicate keys in same statement", "kind": "web" },
+    { "text": "Pydantic v2 field validation for date strings ISO 8601 and custom validators", "kind": "docs", "library": "pydantic", "version": "2.13.4" },
+    { "text": "Rich library table output for CLI summary statistics", "kind": "docs", "library": "rich", "version": "14.0.0" }
+  ]
+}

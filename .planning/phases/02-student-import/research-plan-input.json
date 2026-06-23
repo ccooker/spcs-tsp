@@ -1,0 +1,10 @@
+{
+  "ecosystem": "pypi",
+  "config": { "exa_search": false, "brave_search": false, "firecrawl": false, "tavily_search": false },
+  "questions": [
+    { "text": "Typer CLI subcommands with file path argument, exit codes, and Rich table output for batch summary", "kind": "docs", "library": "typer", "version": "0.26.7" },
+    { "text": "Pydantic v2 model validation for optional fields, date parsing YYYY-MM-DD, and field validators", "kind": "docs", "library": "pydantic", "version": "2.13.4" },
+    { "text": "SQLAlchemy 2.0 PostgreSQL INSERT ON CONFLICT DO UPDATE upsert pattern with partial column update", "kind": "docs", "library": "sqlalchemy", "version": "2.0.51" },
+    { "text": "Python csv module UTF-8 BOM handling DictReader header validation best practices", "kind": "web" }
+  ]
+}
