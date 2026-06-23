@@ -1,0 +1,230 @@
+"""Student CSV import orchestration: header gate, staging, validation, upsert."""
+
+from __future__ import annotations
+
+import csv
+import logging
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+from pydantic import ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+
+from spcs.db.session import SessionLocal
+from spcs.models.import_errors import ImportError as ImportErrorRow
+from spcs.models.import_runs import ImportRun
+from spcs.models.students import Student
+from spcs.models.students_staging import StudentsStaging
+from spcs.schemas.student_csv import CANONICAL_HEADERS, StudentCsvRow
+
+logger = logging.getLogger(__name__)
+
+
+class HeaderMismatchError(Exception):
+    """Raised when CSV headers do not match the canonical template."""
+
+    def __init__(self, expected: list[str], actual: list[str]) -> None:
+        self.expected = expected
+        self.actual = actual
+        super().__init__(f"header mismatch: expected {expected}, got {actual}")
+
+
+@dataclass
+class ImportResult:
+    """Outcome of a student CSV import run."""
+
+    import_id: int
+    source_filename: str
+    accepted: int = 0
+    created: int = 0
+    updated: int = 0
+    rejected: int = 0
+    errors: list[tuple[int, str]] = field(default_factory=list)
+    header_error: bool = False
+
+
+class StudentImportService:
+    """Orchestrates CSV read, staging, validation, and production upsert."""
+
+    def run(self, path: Path) -> ImportResult:
+        """Import students from a CSV file path."""
+        session = SessionLocal()
+        try:
+            return self._run(session, path)
+        finally:
+            session.close()
+
+    def _run(self, session, path: Path) -> ImportResult:
+        source_filename = path.name
+        raw_rows, header_error = self._read_csv(path)
+
+        import_run = ImportRun(
+            started_at=datetime.now(UTC),
+            source_filename=source_filename,
+            total_rows=len(raw_rows),
+            status="running",
+        )
+        session.add(import_run)
+        session.flush()
+
+        import_id = import_run.id
+        logger.info("import started import_id=%s file=%s", import_id, source_filename)
+
+        if header_error is not None:
+            import_run.status = "failed"
+            import_run.completed_at = datetime.now(UTC)
+            import_run.error_count = 1
+            import_run.success_count = 0
+            session.commit()
+            return ImportResult(
+                import_id=import_id,
+                source_filename=source_filename,
+                rejected=1,
+                errors=[(1, header_error)],
+                header_error=True,
+            )
+
+        for row_no, raw in enumerate(raw_rows, start=2):
+            session.add(
+                StudentsStaging(
+                    import_id=import_id,
+                    row_no=row_no,
+                    student_number=raw.get("student_number") or None,
+                    full_name=raw.get("full_name") or None,
+                    class_name=raw.get("class_name") or None,
+                    year=raw.get("year") or None,
+                    date_of_birth=_parse_optional_date(raw.get("date_of_birth")),
+                    gender=raw.get("gender") or None,
+                    contact=raw.get("contact") or None,
+                    enrollment_date=_parse_optional_date(raw.get("enrollment_date")),
+                )
+            )
+
+        validated: list[StudentCsvRow] = []
+        errors: list[tuple[int, str]] = []
+
+        for row_no, raw in enumerate(raw_rows, start=2):
+            try:
+                validated.append(StudentCsvRow.model_validate(raw))
+            except ValidationError as exc:
+                message = "; ".join(
+                    f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
+                    for err in exc.errors()
+                )
+                errors.append((row_no, message))
+                session.add(
+                    ImportErrorRow(
+                        import_id=import_id,
+                        row_no=row_no,
+                        error_message=message,
+                    )
+                )
+                logger.info(
+                    "import row rejected import_id=%s row_no=%s student_number=%s",
+                    import_id,
+                    row_no,
+                    raw.get("student_number", ""),
+                )
+
+        if errors:
+            import_run.status = "failed"
+            import_run.completed_at = datetime.now(UTC)
+            import_run.error_count = len(errors)
+            import_run.success_count = 0
+            session.commit()
+            return ImportResult(
+                import_id=import_id,
+                source_filename=source_filename,
+                rejected=len(errors),
+                errors=errors,
+            )
+
+        student_numbers = [row.student_number for row in validated]
+        existing = set(
+            session.scalars(
+                select(Student.student_number).where(
+                    Student.student_number.in_(student_numbers)
+                )
+            ).all()
+        )
+
+        upsert_rows = [
+            {
+                "student_number": row.student_number,
+                "full_name": row.full_name,
+                "class_name": row.class_name,
+                "year": row.year,
+                "date_of_birth": row.date_of_birth,
+                "gender": row.gender,
+                "contact": row.contact,
+                "enrollment_date": row.enrollment_date,
+            }
+            for row in validated
+        ]
+
+        stmt = insert(Student).values(upsert_rows)
+        update_cols = {
+            c.name: getattr(stmt.excluded, c.name)
+            for c in Student.__table__.columns
+            if c.name not in ("student_number", "created_at")
+        }
+        update_cols["updated_at"] = func.now()
+        session.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[Student.student_number],
+                set_=update_cols,
+            )
+        )
+
+        accepted = len(validated)
+        updated = len(existing)
+        created = accepted - updated
+
+        import_run.status = "completed"
+        import_run.completed_at = datetime.now(UTC)
+        import_run.success_count = accepted
+        import_run.error_count = 0
+        session.commit()
+
+        logger.info(
+            "import completed import_id=%s accepted=%s created=%s updated=%s",
+            import_id,
+            accepted,
+            created,
+            updated,
+        )
+
+        return ImportResult(
+            import_id=import_id,
+            source_filename=source_filename,
+            accepted=accepted,
+            created=created,
+            updated=updated,
+            rejected=0,
+        )
+
+    def _read_csv(self, path: Path) -> tuple[list[dict[str, str]], str | None]:
+        """Read CSV rows; return header error message when headers mismatch."""
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            headers = list(reader.fieldnames or [])
+            if headers != CANONICAL_HEADERS:
+                expected = ", ".join(CANONICAL_HEADERS)
+                actual = ", ".join(headers)
+                return [], f"expected headers [{expected}], got [{actual}]"
+            rows = [{k: (v or "") for k, v in row.items()} for row in reader]
+        return rows, None
+
+
+def _parse_optional_date(value: str | None):
+    """Parse ISO date string for staging raw columns; invalid values stay None."""
+    if not value or not value.strip():
+        return None
+    from datetime import date
+
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
