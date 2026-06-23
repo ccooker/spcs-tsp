@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Docker stack, schema, mount validation, and audit-ready config (completed 2026-06-22)
 - [x] **Phase 2: Student Import** - CSV import with validation, upsert, and normalization (completed 2026-06-23)
-- [ ] **Phase 3: File Discovery & Linking** - Scan six folders and link files to students by convention
+- [x] **Phase 3: File Discovery & Linking** - Scan six folders and link files to students by convention (completed 2026-06-23)
 - [ ] **Phase 4: Completeness & Operations** - Missing-doc flags, reports, re-scan, and full CLI workflow
 
 ## Phase Details
@@ -96,7 +96,7 @@ Plans:
   4. Running scan again updates existing links without creating duplicate records
   5. Files on disk with no matching student record are detected and reported as orphans separately from matched links
 
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -109,7 +109,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 03-03-PLAN.md — Idempotent re-scan, stale links, spcs scan documents CLI (LINK-04)
+- [x] 03-03-PLAN.md — Idempotent re-scan, stale links, spcs scan documents CLI (LINK-04)
 
 ### Phase 4: Completeness & Operations
 
@@ -137,5 +137,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
 | 2. Student Import | 3/3 | Complete    | 2026-06-23 |
-| 3. File Discovery & Linking | 2/3 | In Progress|  |
+| 3. File Discovery & Linking | 3/3 | Complete   | 2026-06-23 |
 | 4. Completeness & Operations | 0/TBD | Not started | - |

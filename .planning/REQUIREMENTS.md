@@ -31,7 +31,7 @@
   - Transcript: `TR{student_number}.pdf`
 - [x] **LINK-02**: Matched files are linked in PostgreSQL with student ID, document type, relative path, and last-scan timestamp
 - [ ] **LINK-03**: Filename matching is case-insensitive for prefixes (AC, ECA, R, T, TR) inside the Linux container
-- [ ] **LINK-04**: Re-scan is idempotent — running scan again updates links without duplicating records
+- [x] **LINK-04**: Re-scan is idempotent — running scan again updates links without duplicating records
 - [x] **LINK-05**: Scan detects orphan files (on disk with no matching student record) and reports them separately
 
 ### Completeness
@@ -105,7 +105,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LINK-01 | Phase 3 | Complete |
 | LINK-02 | Phase 3 | Complete |
 | LINK-03 | Phase 3 | Pending |
-| LINK-04 | Phase 3 | Pending |
+| LINK-04 | Phase 3 | Complete |
 | LINK-05 | Phase 3 | Complete |
 | COMP-01 | Phase 4 | Pending |
 | COMP-02 | Phase 4 | Pending |
