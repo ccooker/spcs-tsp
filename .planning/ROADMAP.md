@@ -67,12 +67,12 @@ Plans:
   4. Student numbers are stored as normalized text that preserves leading zeros so they match filename conventions
   5. Import finishes with a summary showing accepted, rejected, and updated counts plus listable error details
 
-**Plans**: 3 plans
+**Plans**: 1/3 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 02-01-PLAN.md — Valid CSV import end-to-end: normalizer, schema, template, CLI happy path (STUD-01, STUD-04)
+- [x] 02-01-PLAN.md — Valid CSV import end-to-end: normalizer, schema, template, CLI happy path (STUD-01, STUD-04)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -123,6 +123,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
-| 2. Student Import | 0/3 | Not started | - |
+| 2. Student Import | 1/3 | In Progress|  |
 | 3. File Discovery & Linking | 0/TBD | Not started | - |
 | 4. Completeness & Operations | 0/TBD | Not started | - |
