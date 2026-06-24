@@ -28,7 +28,7 @@ Full v1.0 phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md
 **Milestone Goal:** Give school administrators a browser-based dashboard and REST API on top of the existing CLI backend.
 
 - [x] **Phase 5: Import-Scan Workflow** — Single CLI command runs import then scan (completed 2026-06-24)
-- [ ] **Phase 6: REST API** — FastAPI endpoints for roster, detail, and operations
+- [x] **Phase 6: REST API** — FastAPI endpoints for roster, detail, and operations (completed 2026-06-24)
 - [ ] **Phase 7: Admin Dashboard Shell** — React SPA with Bento grid served via Docker
 - [ ] **Phase 8: Dashboard Features** — Completeness matrix, search/filter, CSV export
 
@@ -74,7 +74,7 @@ Plans:
   4. Admin can POST to trigger CSV import and document scan operations via REST and receive operation summaries
   5. OpenAPI documentation is accessible at `/docs` for endpoint discovery
 
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -88,7 +88,7 @@ Plans:
 
 **Wave 3** *(blocked on 06-01, 06-02)*
 
-- [ ] 06-04-PLAN.md — POST import/scan/workflow + run polling (API-03, D-01–D-08)
+- [x] 06-04-PLAN.md — POST import/scan/workflow + run polling (API-03, D-01–D-08)
 
 ### Phase 7: Admin Dashboard Shell
 
@@ -132,6 +132,6 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 3. File Discovery & Linking | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
-| 6. REST API | v2.0 | 3/4 | In Progress|  |
+| 6. REST API | v2.0 | 4/4 | Complete   | 2026-06-24 |
 | 7. Admin Dashboard Shell | v2.0 | 0/TBD | Not started | - |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |
