@@ -85,7 +85,16 @@ class StudentImportService:
             import_run = session.get(ImportRun, run_id)
             if import_run is None:
                 raise ValueError(f"import run {run_id} not found")
-            return self._execute_import(session, import_run, path)
+            try:
+                return self._execute_import(session, import_run, path)
+            except Exception:
+                session.rollback()
+                import_run = session.get(ImportRun, run_id)
+                if import_run is not None and import_run.status == "running":
+                    import_run.status = "failed"
+                    import_run.completed_at = datetime.now(UTC)
+                    session.commit()
+                raise
         finally:
             session.close()
 
