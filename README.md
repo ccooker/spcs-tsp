@@ -18,9 +18,44 @@ On startup the app container:
 
 1. Waits for PostgreSQL to become healthy
 2. Runs `spcs.bootstrap` — Alembic migrations, mount validation, audit logging
-3. Stays idle (`tail -f /dev/null`) for `docker compose exec app <command>` workflows in later phases
+3. Stays idle (`tail -f /dev/null`) for `docker compose exec app` CLI workflows
 
-Phase 1 has **no HTTP server**. All admin work uses `docker compose exec app` (CLI commands arrive in Phases 2–4).
+Phase 1 has **no HTTP server**. All admin work uses `docker compose exec app` (see [Admin workflow](#admin-workflow-ops-01) below).
+
+## Admin workflow (OPS-01)
+
+Run the full import → scan → report sequence inside the Docker app container. Completeness reports reflect the database link state from the **last scan** — run `spcs scan documents` after adding or changing files on disk, then run report commands.
+
+```bash
+docker compose up --build -d
+```
+
+**1. Import students** from a CSV file (example path under the mounted templates directory):
+
+```bash
+docker compose exec app uv run spcs import students /app/data/templates/students.csv
+```
+
+**2. Scan documents** to refresh file links from the read-only `data/Student/` mount. This is the on-demand re-scan command — there is no separate `rescan` alias:
+
+```bash
+docker compose exec app uv run spcs scan documents
+```
+
+**3. Report completeness** — cohort roster (all students, sorted by score ascending, most incomplete first) and per-student checklist:
+
+```bash
+docker compose exec app uv run spcs report roster
+docker compose exec app uv run spcs report student 11018
+```
+
+Optional cohort filters:
+
+```bash
+docker compose exec app uv run spcs report roster --class "Form 6A" --year 2025
+```
+
+The roster includes complete and incomplete students. Each row shows a score (e.g. `4/6`), status (`Complete` or `Incomplete`), and human-readable missing document types.
 
 ## Data layout
 
@@ -71,9 +106,10 @@ Query recent audit events (after stack is up):
 docker compose exec -T db psql -U spcs -d spcs -c "SELECT event_type, occurred_at FROM audit_log ORDER BY id DESC LIMIT 10;"
 ```
 
-## Phase 1 scope
+## Phase 4 scope (v1 CLI)
 
 - Docker Compose stack with PostgreSQL 17 and long-running app container
 - Full v1 schema via Alembic; document types seeded on migrate
 - Startup mount validation and structured `audit_log` events
-- No CSV import, file scanning, completeness reports, or HTTP API yet
+- `spcs import students`, `spcs scan documents`, `spcs report roster`, and `spcs report student` CLI commands
+- No HTTP API or web UI yet (deferred to v2)
