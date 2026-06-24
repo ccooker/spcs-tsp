@@ -23,7 +23,7 @@ Requirements for v2.0 release. Each maps to roadmap phases.
 
 ### Enhancements
 
-- [ ] **ENH-01**: Admin can run import then scan in one CLI command (`spcs import-and-scan` or equivalent)
+- [x] **ENH-01**: Admin can run import then scan in one CLI command (`spcs import-and-scan` or equivalent)
 
 ### Infrastructure
 
@@ -62,7 +62,7 @@ Deferred to post-v2.0. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ENH-01 | Phase 5 | Pending |
+| ENH-01 | Phase 5 | Complete |
 | INFR-05 | Phase 6 | Pending |
 | API-01 | Phase 6 | Pending |
 | API-02 | Phase 6 | Pending |
@@ -74,6 +74,7 @@ Deferred to post-v2.0. Tracked but not in current roadmap.
 | UI-04 | Phase 8 | Pending |
 
 **Coverage:**
+
 - v2.0 requirements: 11 total
 - Mapped to phases: 11 ✓
 - Unmapped: 0

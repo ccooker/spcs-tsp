@@ -27,7 +27,7 @@ Full v1.0 phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md
 
 **Milestone Goal:** Give school administrators a browser-based dashboard and REST API on top of the existing CLI backend.
 
-- [ ] **Phase 5: Import-Scan Workflow** — Single CLI command runs import then scan
+- [x] **Phase 5: Import-Scan Workflow** — Single CLI command runs import then scan (completed 2026-06-24)
 - [ ] **Phase 6: REST API** — FastAPI endpoints for roster, detail, and operations
 - [ ] **Phase 7: Admin Dashboard Shell** — React SPA with Bento grid served via Docker
 - [ ] **Phase 8: Dashboard Features** — Completeness matrix, search/filter, CSV export
@@ -46,20 +46,20 @@ Full v1.0 phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md
   3. Re-running the command is idempotent — same outcome as running `import students` then `scan documents` separately
   4. README documents the combined workflow as the recommended admin refresh path
 
-**Plans**: 3 plans
+**Plans**: 3/3 plans complete
 
 Plans:
 **Wave 1**
 
-- [ ] 05-01-PLAN.md — ImportScanWorkflow service + unit tests (orchestration policy D-04–D-08)
+- [x] 05-01-PLAN.md — ImportScanWorkflow service + unit tests (orchestration policy D-04–D-08)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 05-02-PLAN.md — Top-level import-and-scan CLI + integration tests (D-01–D-03, D-07–D-12)
+- [x] 05-02-PLAN.md — Top-level import-and-scan CLI + integration tests (D-01–D-03, D-07–D-12)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 05-03-PLAN.md — README OPS-01 restructure (combo primary, advanced subsection D-13–D-16)
+- [x] 05-03-PLAN.md — README OPS-01 restructure (combo primary, advanced subsection D-13–D-16)
 
 ### Phase 6: REST API
 
@@ -117,7 +117,7 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 2. Student Import | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 3. File Discovery & Linking | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
-| 5. Import-Scan Workflow | v2.0 | 0/3 | Not started | - |
+| 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 0/TBD | Not started | - |
 | 7. Admin Dashboard Shell | v2.0 | 0/TBD | Not started | - |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |

@@ -28,7 +28,7 @@ Administrators can import a batch of students and immediately see which document
 
 - **Stack:** Python 3.12, Typer CLI, SQLAlchemy + Alembic, PostgreSQL 17, Docker Compose
 
-- **Workflow:** `spcs import students` → `spcs scan documents` → `spcs report student|roster`
+- **Workflow:** `spcs import-and-scan` (recommended) → `spcs report student|roster`; individual import/scan commands remain available
 
 - **Coverage:** ~1,465 LOC Python in `src/`, 141 files changed, 56+ integration tests green in Docker
 
@@ -76,6 +76,8 @@ Administrators can import a batch of students and immediately see which document
 
 - ✓ Full CLI workflow documented in README — v1.0
 
+- ✓ Single import+scan CLI command (`spcs import-and-scan`) — Phase 5
+
 
 
 ### Active
@@ -87,7 +89,6 @@ Administrators can import a batch of students and immediately see which document
 - [ ] **UI-02**: Completeness matrix view (students × document types)
 - [ ] **UI-03**: Student search and filter by number, name, class, completeness status
 - [ ] **UI-04**: Export completeness report as CSV
-- [ ] **ENH-01**: Single command workflow: import CSV then scan in one operation
 
 
 
@@ -184,5 +185,5 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-06-23 after milestone v2.0 Web Admin & API started*
+*Last updated: 2026-06-24 after Phase 5 Import-Scan Workflow complete*
 
