@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from spcs.config.settings import Settings
@@ -32,6 +32,7 @@ from spcs.services.mount_validator import MountValidator, ScanDepth
 logger = logging.getLogger(__name__)
 
 _UPSERT_CHUNK_SIZE = 500
+_SCAN_MUTEX_LOCK_KEY = 0x53504353  # advisory lock key for single running scan (D-08)
 
 
 class ScanAlreadyRunningError(Exception):
@@ -75,6 +76,10 @@ class DocumentScanService:
         """Acquire scan mutex, create scan_runs row, return ID before filesystem walk."""
         session = SessionLocal()
         try:
+            session.execute(
+                text("SELECT pg_advisory_xact_lock(:key)"),
+                {"key": _SCAN_MUTEX_LOCK_KEY},
+            )
             if _scan_running(session):
                 raise ScanAlreadyRunningError()
             now = datetime.now(UTC)
