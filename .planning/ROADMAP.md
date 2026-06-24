@@ -74,7 +74,7 @@ Plans:
   4. Admin can POST to trigger CSV import and document scan operations via REST and receive operation summaries
   5. OpenAPI documentation is accessible at `/docs` for endpoint discovery
 
-**Plans**: 2/4 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -84,7 +84,7 @@ Plans:
 
 **Wave 2** *(blocked on 06-01)*
 
-- [ ] 06-03-PLAN.md — Paginated roster + student checklist reads (API-01, API-02, D-09–D-12)
+- [x] 06-03-PLAN.md — Paginated roster + student checklist reads (API-01, API-02, D-09–D-12)
 
 **Wave 3** *(blocked on 06-01, 06-02)*
 
@@ -132,6 +132,6 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 3. File Discovery & Linking | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
-| 6. REST API | v2.0 | 2/4 | In Progress|  |
+| 6. REST API | v2.0 | 3/4 | In Progress|  |
 | 7. Admin Dashboard Shell | v2.0 | 0/TBD | Not started | - |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |

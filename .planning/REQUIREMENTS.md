@@ -10,8 +10,8 @@ Requirements for v2.0 release. Each maps to roadmap phases.
 
 ### API
 
-- [ ] **API-01**: Admin can view paginated student roster with completeness status via REST API
-- [ ] **API-02**: Admin can view per-student document checklist (six types, present/missing, file paths) via REST API
+- [x] **API-01**: Admin can view paginated student roster with completeness status via REST API
+- [x] **API-02**: Admin can view per-student document checklist (six types, present/missing, file paths) via REST API
 - [x] **API-03**: Admin can trigger CSV import and document scan via REST API
 
 ### Web UI
@@ -64,8 +64,8 @@ Deferred to post-v2.0. Tracked but not in current roadmap.
 |-------------|-------|--------|
 | ENH-01 | Phase 5 | Complete |
 | INFR-05 | Phase 6 | Complete |
-| API-01 | Phase 6 | Pending |
-| API-02 | Phase 6 | Pending |
+| API-01 | Phase 6 | Complete |
+| API-02 | Phase 6 | Complete |
 | API-03 | Phase 6 | Complete |
 | INFR-06 | Phase 7 | Pending |
 | UI-01 | Phase 7 | Pending |
