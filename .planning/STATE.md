@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Web Admin & API
-current_phase: 6
-current_phase_name: REST API
+current_phase: 06
+current_phase_name: rest-api
 status: executing
-stopped_at: Phase 6 context gathered
-last_updated: "2026-06-24T05:00:39.719Z"
+stopped_at: Completed 06-02-PLAN.md
+last_updated: "2026-06-24T05:56:12.359Z"
 last_activity: 2026-06-24
-last_activity_desc: Phase 05 complete, transitioned to Phase 6
+last_activity_desc: Completed 06-02 service async handoff plan
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 7
+  completed_plans: 4
   percent: 25
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-23)
 
 **Core value:** Administrators can import a batch of students and immediately see which document files exist and which are missing — without manually checking six folders per student.
-**Current focus:** Phase 05 — Import-Scan Workflow
+**Current focus:** Phase 06 — rest-api
 
 ## Current Position
 
-Phase: 6 — REST API
-Plan: Not started
+Phase: 06 (rest-api) — EXECUTING
+Plan: 3 of 4
 Status: Ready to execute
-Last activity: 2026-06-24 — Phase 05 complete, transitioned to Phase 6
+Last activity: 2026-06-24 — Completed 06-02 service async handoff plan
 
-Progress: [█████░░░░░] 50%
+Progress: [██████░░░░] 57%
 
 ## Performance Metrics
 
@@ -71,6 +71,8 @@ Recent decisions affecting current work:
 - Build order: ENH-01 early → API (INFR-05, API-01–03) → UI scaffold (INFR-06, UI-01) → UI features (UI-02–04)
 - Phase numbering continues from v1.0 (starts at Phase 5)
 - RBAC/auth deferred — internal staff tool on trusted network
+- begin_workflow acquires scan mutex before import to avoid orphan import_runs on 409
+- Scan mutex enforced in DocumentScanService service layer for CLI and API parity
 
 ### Pending Todos
 
@@ -94,6 +96,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-06-24T04:34:30.822Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-rest-api/06-CONTEXT.md
+Last session: 2026-06-24T05:56:12.353Z
+Stopped at: Completed 06-02-PLAN.md
+Resume file: None
