@@ -19,6 +19,7 @@ from spcs.services.completeness import (
     StudentNotFoundError,
 )
 from spcs.services.document_scan import DocumentScanService, ScanResult
+from spcs.services.import_scan_workflow import ImportScanWorkflow
 from spcs.services.mount_validator import MountValidationError
 from spcs.services.student_import import ImportResult, StudentImportService
 
@@ -116,6 +117,30 @@ def scan_documents() -> None:
         console.print(f"[red]Mount validation failed:[/red] {exc}")
         raise typer.Exit(code=1) from exc
     _render_scan_summary(result)
+
+
+@app.command("import-and-scan")
+def import_and_scan(
+    file: Annotated[
+        Path,
+        typer.Argument(exists=True, file_okay=True, dir_okay=False, readable=True),
+    ],
+) -> None:
+    """Import student roster from CSV, then scan all document folders."""
+    console = Console()
+    result = ImportScanWorkflow().run(file)
+
+    _render_summary(result.import_result)
+
+    if result.scan_skipped:
+        raise typer.Exit(code=1)
+
+    if result.scan_error:
+        console.print(f"[red]Mount validation failed:[/red] {result.scan_error}")
+        raise typer.Exit(code=1)
+
+    assert result.scan_result is not None
+    _render_scan_summary(result.scan_result)
 
 
 def _render_student_checklist(header: StudentHeader, rows: list[ChecklistRow]) -> None:
