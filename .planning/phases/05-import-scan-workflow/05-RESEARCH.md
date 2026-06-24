@@ -472,17 +472,19 @@ Use individual commands when you only need part of the refresh:
 
 **If A1–A3 hold:** No user confirmation needed before execution.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `import-and-scan --help` docstring mention report commands?**
    - What we know: README covers full workflow (D-15); Typer docstrings are brief elsewhere.
    - What's unclear: Whether one-line "then run report roster" in docstring adds value.
    - Recommendation: Keep docstring focused on import+scan; README is canonical ops doc.
+   - **RESOLVED:** Keep docstring focused on import+scan only; README is canonical ops doc per D-15.
 
 2. **Integration test isolation strategy for combo ≡ sequential comparison**
    - What we know: Existing integration tests use live Docker DB with `@pytest.mark.integration`.
    - What's unclear: Whether to compare on shared DB state vs. isolated student subset.
    - Recommendation: Use fixture student numbers + `tmp_path` DATA_ROOT copy (same as `test_scan_idempotent`); compare link pair counts and result metrics, not full DB snapshot.
+   - **RESOLVED:** Use fixture student numbers + `tmp_path` DATA_ROOT copy; compare link pair counts and result metrics (not full DB snapshot).
 
 ## Environment Availability
 
@@ -517,8 +519,9 @@ Use individual commands when you only need part of the refresh:
 | Req ID | Behavior | Test Type | Automated Command | File Exists? |
 |--------|----------|-----------|-------------------|-------------|
 | ENH-01 | Single command runs import then scan | integration | `pytest tests/integration/test_import_scan_workflow.py::test_combo_import_then_scan -x -m integration` | ❌ Wave 0 |
-| ENH-01 | Combo exits 0 only when both succeed | unit | `pytest tests/unit/test_import_scan_workflow.py::test_workflow_skips_scan_on_import_failure -x` | ❌ Wave 0 |
+| ENH-01 | Combo exits 0 only when both succeed | unit | `pytest tests/unit/test_import_scan_workflow.py::test_workflow_success_path -x` | ❌ Wave 0 |
 | ENH-01 | Import failure omits scan (D-05, D-11) | unit | `pytest tests/unit/test_import_scan_workflow.py::test_workflow_skips_scan_on_header_error -x` | ❌ Wave 0 |
+| ENH-01 | Rejected rows skip scan (D-05) | unit | `pytest tests/unit/test_import_scan_workflow.py::test_workflow_skips_scan_on_rejected_rows -x` | ❌ Wave 0 |
 | ENH-01 | Scan failure preserves import (D-06, D-12) | unit | `pytest tests/unit/test_import_scan_workflow.py::test_workflow_returns_scan_error_after_successful_import -x` | ❌ Wave 0 |
 | ENH-01 | Combo ≡ sequential import+scan (idempotency) | integration | `pytest tests/integration/test_import_scan_workflow.py::test_combo_equivalent_to_sequential -x -m integration` | ❌ Wave 0 |
 | ENH-01 | Combined summary shows import + scan counts | integration | Assert `ImportResult` + `ScanResult` fields in combo test | ❌ Wave 0 |
