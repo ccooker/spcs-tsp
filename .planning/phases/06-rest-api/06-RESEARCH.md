@@ -489,27 +489,32 @@ def test_health():
 | A3 | Service split for `begin_*_run` / `execute_*` is acceptable minimal refactor | Pattern 2 | 202 cannot return run ID without larger service rewrite |
 | A4 | Scan mutex via `scan_runs.status='running'` query is sufficient (no import mutex) | Pattern 2 | Concurrent imports may overlap per D-08 allowance |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Background execution mechanism**
    - What we know: D-05 requires 202; PITFALLS warns against BackgroundTasks for long jobs; D-13 prefers sync routes.
    - Recommendation: **`threading.Thread(daemon=True)`** calling service methods; keep POST handler as sync `def`.
+   - **RESOLVED:** Plans 06-02/06-04 use `threading.Thread(daemon=True)` for import, scan, and workflow execute paths; POST handlers remain sync `def` per D-13.
 
 2. **Workflow 202 body on import failure**
    - What we know: Phase 5 skips scan on import failure; D-07 wants two run IDs when both start.
    - Recommendation: Return `import_run_id`, `scan_run_id: null`, `scan_skipped: true` when import fails in background (matches Phase 5 semantics).
+   - **RESOLVED:** Plan 06-04 returns both run IDs at 202 when mutex succeeds; `execute_workflow` marks scan skipped/cancelled on import failure per Phase 5 D-05; response schema documents pre-allocated IDs.
 
 3. **Health path: `/api/v1/health` vs `/api/health`**
    - What we know: D-14 locks `/api/v1` prefix; D-15 mentions both.
    - Recommendation: **`GET /api/v1/health`** as canonical; document in Compose healthcheck.
+   - **RESOLVED:** Plan 06-01 implements `GET /api/v1/health`; Compose healthcheck targets that path per INFR-05.
 
 4. **JSON field naming**
    - What we know: Discretion allows camelCase vs snake_case.
    - Recommendation: **`snake_case`** — matches Python dataclasses, OpenAPI defaults, Phase 7 fetch with minimal mapping.
+   - **RESOLVED:** Plan 06-03 Pydantic schemas use snake_case field names (`student_number`, `class_name`, etc.) for OpenAPI and Phase 7 fetch.
 
 5. **Scan mutex in CLI**
    - What we know: D-08 says concurrent scan from CLI or API returns 409/exit 1.
    - Recommendation: Add shared guard in `DocumentScanService._run()` so CLI and API both enforce mutex.
+   - **RESOLVED:** Plan 06-02 enforces mutex in `DocumentScanService.begin_scan_run` and `execute_scan` (service-layer query on `scan_runs.status='running'`); CLI maps `ScanAlreadyRunningError` to exit 1; API routes return 409. Plan 06-02 `begin_workflow` acquires scan slot before import run to avoid orphan `import_runs` on mutex failure.
 
 ## Environment Availability
 
