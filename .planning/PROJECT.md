@@ -19,13 +19,14 @@ Administrators can import a batch of students and immediately see which document
 - [x] Apply filename conventions (Picture `.jpg`, Academic `AC`, ECA, Reference, Testimonial, Transcript prefixes) — Validated in Phase 3
 - [x] Idempotent re-scan with stale link reconciliation — Validated in Phase 3
 - [x] Orphan file detection (files on disk with no matching student) — Validated in Phase 3
+- [x] Flag missing document types per student (which categories have no matching file) — Validated in Phase 4
+- [x] Completeness reports and per-student document checklists — Validated in Phase 4
+- [x] Full CLI workflow (import + scan + report) — Validated in Phase 4
+- [x] Run as Docker services with PostgreSQL — Validated in Phase 4
 
 ### Active
 
-- [ ] Flag missing document types per student (which categories have no matching file)
-- [ ] Completeness reports and per-student document checklists
-- [ ] Full CLI workflow (import + scan + report)
-- [ ] Run as Docker services with PostgreSQL (foundation in place; ops polish in Phase 4)
+_None — v1.0 MVP complete._
 
 ### Out of Scope
 
@@ -57,10 +58,10 @@ Administrators can import a batch of students and immediately see which document
 |----------|-----------|---------|
 | CSV import for student records | Batch onboarding of existing student data | Validated Phase 2 |
 | v1 = scan + DB link only (no web) | Focus first module on getting existing files linked correctly | Validated Phase 3 |
-| Flag missing files per category | Admins need visibility into incomplete student dossiers | — Pending |
+| Flag missing files per category | Admins need visibility into incomplete student dossiers | Validated Phase 4 |
 | Enterprise Bento grid UI (future) | User preference for admin dashboard aesthetic | — Pending |
-| No backend language preference | Let research pick best fit for import/scan workloads | — Pending |
-| Admin/staff only | Internal school operations, not student-facing | — Pending |
+| Python 3.12 + Typer CLI + SQLAlchemy | Research-selected stack for import/scan/report workloads | Validated Phase 2–4 |
+| Admin/staff only | Internal school operations, not student-facing | Validated Phase 4 |
 
 ## Evolution
 
@@ -80,4 +81,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-23 after Phase 3 (File Discovery & Linking) complete*
+*Last updated: 2026-06-24 after Phase 4 (Completeness & Operations) complete — v1.0 MVP shipped*
