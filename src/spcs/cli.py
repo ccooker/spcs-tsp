@@ -18,7 +18,7 @@ from spcs.services.completeness import (
     StudentHeader,
     StudentNotFoundError,
 )
-from spcs.services.document_scan import DocumentScanService, ScanResult
+from spcs.services.document_scan import DocumentScanService, ScanAlreadyRunningError, ScanResult
 from spcs.services.import_scan_workflow import ImportScanWorkflow
 from spcs.services.mount_validator import MountValidationError
 from spcs.services.student_import import ImportResult, StudentImportService
@@ -113,6 +113,9 @@ def scan_documents() -> None:
     service = DocumentScanService()
     try:
         result = service.run()
+    except ScanAlreadyRunningError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
     except MountValidationError as exc:
         console.print(f"[red]Mount validation failed:[/red] {exc}")
         raise typer.Exit(code=1) from exc

@@ -34,6 +34,23 @@ logger = logging.getLogger(__name__)
 _UPSERT_CHUNK_SIZE = 500
 
 
+class ScanAlreadyRunningError(Exception):
+    """Raised when a document scan is already in progress (D-08)."""
+
+    def __init__(self) -> None:
+        super().__init__("A document scan is already in progress")
+
+
+def _scan_running(session) -> bool:
+    """Return True when any scan_runs row has status running."""
+    return (
+        session.scalar(
+            select(ScanRun.id).where(ScanRun.status == "running").limit(1)
+        )
+        is not None
+    )
+
+
 @dataclass
 class ScanResult:
     """Outcome of a document folder scan run."""
@@ -50,21 +67,46 @@ class DocumentScanService:
     """Walk DATA_ROOT, link matched files to students, persist orphans."""
 
     def run(self) -> ScanResult:
-        """Run a full document scan against configured DATA_ROOT."""
+        """Run a full document scan against configured DATA_ROOT (CLI wrapper)."""
+        run_id = self.begin_scan_run()
+        return self.execute_scan(run_id)
+
+    def begin_scan_run(self) -> int:
+        """Acquire scan mutex, create scan_runs row, return ID before filesystem walk."""
         session = SessionLocal()
         try:
-            return self._run(session)
+            if _scan_running(session):
+                raise ScanAlreadyRunningError()
+            now = datetime.now(UTC)
+            scan_run = ScanRun(started_at=now, status="running")
+            session.add(scan_run)
+            session.flush()
+            scan_run_id = scan_run.id
+            session.commit()
+            return scan_run_id
         finally:
             session.close()
 
-    def _run(self, session) -> ScanResult:
+    def execute_scan(self, run_id: int) -> ScanResult:
+        """Run filesystem scan for an existing scan_runs row."""
+        session = SessionLocal()
+        try:
+            running_id = session.scalar(
+                select(ScanRun.id).where(ScanRun.status == "running").limit(1)
+            )
+            if running_id is not None and running_id != run_id:
+                raise ScanAlreadyRunningError()
+            scan_run = session.get(ScanRun, run_id)
+            if scan_run is None:
+                raise ValueError(f"scan run {run_id} not found")
+            return self._execute_scan(session, scan_run)
+        finally:
+            session.close()
+
+    def _execute_scan(self, session, scan_run: ScanRun) -> ScanResult:
         settings = Settings()
         data_root = Path(settings.data_root)
         now = datetime.now(UTC)
-
-        scan_run = ScanRun(started_at=now, status="running")
-        session.add(scan_run)
-        session.flush()
         scan_run_id = scan_run.id
 
         MountValidator(settings).validate_or_raise()
