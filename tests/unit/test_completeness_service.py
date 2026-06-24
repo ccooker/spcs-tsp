@@ -89,3 +89,89 @@ def test_checklist_unknown_student_raises(mock_session_local: MagicMock) -> None
 
     with pytest.raises(StudentNotFoundError, match="001999"):
         service.get_checklist("1999")
+
+
+def _make_cohort_session_mock(rows: list[dict]) -> MagicMock:
+    session = MagicMock()
+    result = MagicMock()
+    result.mappings.return_value.all.return_value = rows
+    session.execute.return_value = result
+    return session
+
+
+@patch("spcs.services.completeness.SessionLocal")
+def test_missing_types_includes_all_absent(mock_session_local: MagicMock) -> None:
+    """Cohort missing_types lists all absent folder_name values per COMP-02/D-06."""
+    rows = [
+        {
+            "student_number": "001234",
+            "full_name": "Never Scanned",
+            "class_name": "10A",
+            "year": "2026",
+            "score": "0/6",
+            "status": "Incomplete",
+            "missing_types_raw": (
+                "Picture, Academic, ECA, Reference, Testimonial, Transcript"
+            ),
+        }
+    ]
+    mock_session_local.return_value = _make_cohort_session_mock(rows)
+
+    from spcs.services.completeness import CompletenessService
+
+    service = CompletenessService()
+    cohort = service.get_cohort(None, None)
+
+    assert len(cohort) == 1
+    assert cohort[0].missing_types == (
+        "Picture, Academic, ECA, Reference, Testimonial, Transcript"
+    )
+
+
+@patch("spcs.services.completeness.SessionLocal")
+def test_cohort_empty_missing_types_dash(mock_session_local: MagicMock) -> None:
+    """Complete students show em-dash in missing_types column per D-12."""
+    rows = [
+        {
+            "student_number": "001235",
+            "full_name": "Complete Student",
+            "class_name": "10A",
+            "year": "2026",
+            "score": "6/6",
+            "status": "Complete",
+            "missing_types_raw": "",
+        }
+    ]
+    mock_session_local.return_value = _make_cohort_session_mock(rows)
+
+    from spcs.services.completeness import CompletenessService
+
+    service = CompletenessService()
+    cohort = service.get_cohort(None, None)
+
+    assert cohort[0].status == "Complete"
+    assert cohort[0].missing_types == "—"
+
+
+@patch("spcs.services.completeness.SessionLocal")
+def test_cohort_score_format(mock_session_local: MagicMock) -> None:
+    """Cohort score column uses present_count/6 format per D-07."""
+    rows = [
+        {
+            "student_number": "001236",
+            "full_name": "Partial Student",
+            "class_name": "10B",
+            "year": "2026",
+            "score": "4/6",
+            "status": "Incomplete",
+            "missing_types_raw": "Picture, Academic",
+        }
+    ]
+    mock_session_local.return_value = _make_cohort_session_mock(rows)
+
+    from spcs.services.completeness import CompletenessService
+
+    service = CompletenessService()
+    cohort = service.get_cohort("10B", "2026")
+
+    assert cohort[0].score == "4/6"
