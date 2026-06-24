@@ -28,7 +28,7 @@ Requirements for v2.0 release. Each maps to roadmap phases.
 ### Infrastructure
 
 - [x] **INFR-05**: Docker Compose serves FastAPI on configured HTTP port with health check
-- [ ] **INFR-06**: Docker Compose serves React admin dashboard accessible in browser
+- [x] **INFR-06**: Docker Compose serves React admin dashboard accessible in browser
 
 ## Future Requirements
 
@@ -67,7 +67,7 @@ Deferred to post-v2.0. Tracked but not in current roadmap.
 | API-01 | Phase 6 | Complete |
 | API-02 | Phase 6 | Complete |
 | API-03 | Phase 6 | Complete |
-| INFR-06 | Phase 7 | Pending |
+| INFR-06 | Phase 7 | Complete |
 | UI-01 | Phase 7 | Pending |
 | UI-02 | Phase 8 | Pending |
 | UI-03 | Phase 8 | Pending |

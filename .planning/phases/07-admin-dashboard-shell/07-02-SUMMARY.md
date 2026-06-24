@@ -37,7 +37,7 @@ patterns-established:
 requirements-completed: [INFR-06]
 
 # Metrics
-duration: 12min
+duration: 18min
 completed: 2026-06-24
 status: complete
 ---
@@ -48,9 +48,9 @@ status: complete
 
 ## Performance
 
-- **Duration:** 12 min
-- **Started:** 2026-06-24T00:00:00Z
-- **Completed:** 2026-06-24T00:12:00Z
+- **Duration:** 18 min
+- **Started:** 2026-06-24T23:36:00Z
+- **Completed:** 2026-06-24T23:54:00Z
 - **Tasks:** 2
 - **Files modified:** 2
 
@@ -60,6 +60,7 @@ status: complete
 - `/latest` routes precede `/{run_id}` routes to prevent FastAPI path capture of `"latest"` as an ID
 - Empty tables return 404 with `"No import runs recorded"` / `"No scan runs recorded"` (D-16)
 - Four integration tests cover empty-table 404 and post-operation latest-run selection
+- All four integration tests pass in Docker Compose (Python 3.12, DATABASE_URL set)
 
 ## Task Commits
 
@@ -67,8 +68,9 @@ Each task was committed atomically:
 
 1. **Task 1: Integration tests for latest-run endpoints (RED)** - `d15ac52` (test)
 2. **Task 2: Latest import and scan run route handlers (GREEN)** - `ad524e8` (feat)
+3. **Fix: 404 test isolation on populated DB** - `a27828f` (fix)
 
-**Plan metadata:** `09d4401` (docs: complete plan)
+**Plan metadata:** see final docs commit
 
 ## Files Created/Modified
 
@@ -84,21 +86,22 @@ Each task was committed atomically:
 
 ### Auto-fixed Issues
 
-None - plan executed as written.
-
-### Environmental Notes
-
-- Worktree branch assertion expected `worktree-agent-*` but checkout is `spcs-dev` at matching base `392dcfdf`; no linked worktree was present on this host
-- Local pytest RED/GREEN verification skipped: system Python 3.14 exceeds project `requires-python <3.13` and `uv` is not on PATH; tests follow established integration patterns and should run in CI/Compose with Python 3.12
+**1. [Rule 1 - Bug] 404 tests failed on populated development database**
+- **Found during:** Task 2 verification (GREEN)
+- **Issue:** `test_latest_*_404_when_empty` returned 200 when import/scan runs existed from prior dev activity
+- **Fix:** Added `_clear_import_runs()` and `_clear_scan_runs()` helpers that delete dependent rows before asserting empty-table 404
+- **Files modified:** `tests/integration/test_api_runs_latest.py`
+- **Verification:** `docker compose exec app uv run pytest tests/integration/test_api_runs_latest.py -x -q` — 4 passed
+- **Committed in:** `a27828f`
 
 ---
 
-**Total deviations:** 0 auto-fixed; 2 environmental (branch namespace, local test runtime)
-**Impact on plan:** Implementation complete; integration test pass should be confirmed in Docker Compose CI
+**Total deviations:** 1 auto-fixed (Rule 1)
+**Impact on plan:** Test fix required for deterministic 404 assertions; no API contract change
 
 ## Issues Encountered
 
-- Could not execute `uv run pytest` locally due to Python version mismatch and missing `uv` binary
+None beyond the populated-DB test isolation issue (auto-fixed above)
 
 ## User Setup Required
 
@@ -107,7 +110,7 @@ None - no external service configuration required.
 ## Next Phase Readiness
 
 - Backend latest-run API ready for `web/src/lib/api.ts` `fetchLatestScanRun` and activity panel wiring (07-03+)
-- OpenAPI `/docs` will list both latest routes under the `runs` tag once API is running
+- OpenAPI `/docs` lists both latest routes under the `runs` tag
 
 ## Self-Check: PASSED
 
@@ -115,6 +118,8 @@ None - no external service configuration required.
 - FOUND: `src/spcs/api/routes/runs.py`
 - FOUND: commit `d15ac52`
 - FOUND: commit `ad524e8`
+- FOUND: commit `a27828f`
+- VERIFIED: 4/4 integration tests pass in Docker Compose
 
 ---
 *Phase: 07-admin-dashboard-shell*

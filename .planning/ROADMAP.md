@@ -102,13 +102,13 @@ Plans:
   3. Dashboard loads live student and completeness data from the REST API (not mock data)
   4. Layout is usable on desktop browser with clear navigation between dashboard sections
 
-**Plans**: 4 plans
+**Plans**: 1/4 plans executed
 
 Plans:
 **Wave 1**
 
 - [ ] 07-01-PLAN.md — Vite React scaffold, API client, cohort-stats utilities (D-18, D-22, D-04)
-- [ ] 07-02-PLAN.md — Latest import/scan run read endpoints (D-17)
+- [x] 07-02-PLAN.md — Latest import/scan run read endpoints (D-17)
 
 **Wave 2** *(blocked on Wave 1)*
 
@@ -145,5 +145,5 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
-| 7. Admin Dashboard Shell | v2.0 | 0/4 | Not started | - |
+| 7. Admin Dashboard Shell | v2.0 | 1/4 | In Progress|  |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |
