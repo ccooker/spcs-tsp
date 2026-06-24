@@ -74,7 +74,21 @@ Plans:
   4. Admin can POST to trigger CSV import and document scan operations via REST and receive operation summaries
   5. OpenAPI documentation is accessible at `/docs` for endpoint discovery
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 06-01-PLAN.md — FastAPI skeleton, health endpoint, Docker HTTP (INFR-05, D-13–D-16)
+- [ ] 06-02-PLAN.md — Service begin/execute split + scan mutex (API-03 prep, D-05/D-08)
+
+**Wave 2** *(blocked on 06-01)*
+
+- [ ] 06-03-PLAN.md — Paginated roster + student checklist reads (API-01, API-02, D-09–D-12)
+
+**Wave 3** *(blocked on 06-01, 06-02)*
+
+- [ ] 06-04-PLAN.md — POST import/scan/workflow + run polling (API-03, D-01–D-08)
 
 ### Phase 7: Admin Dashboard Shell
 
