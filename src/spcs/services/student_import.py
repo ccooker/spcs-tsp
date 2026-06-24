@@ -57,27 +57,46 @@ class StudentImportService:
     """Orchestrates CSV read, staging, validation, and production upsert."""
 
     def run(self, path: Path) -> ImportResult:
-        """Import students from a CSV file path."""
+        """Import students from a CSV file path (CLI backward-compatible wrapper)."""
+        run_id = self.begin_import_run(path)
+        return self.execute_import(run_id, path)
+
+    def begin_import_run(self, path: Path) -> int:
+        """Create import_runs row with status running; return ID before CSV work."""
         session = SessionLocal()
         try:
-            return self._run(session, path)
+            import_run = ImportRun(
+                started_at=datetime.now(UTC),
+                source_filename=path.name,
+                status="running",
+            )
+            session.add(import_run)
+            session.flush()
+            import_id = import_run.id
+            session.commit()
+            return import_id
         finally:
             session.close()
 
-    def _run(self, session, path: Path) -> ImportResult:
+    def execute_import(self, run_id: int, path: Path) -> ImportResult:
+        """Run CSV import for an existing import_runs row."""
+        session = SessionLocal()
+        try:
+            import_run = session.get(ImportRun, run_id)
+            if import_run is None:
+                raise ValueError(f"import run {run_id} not found")
+            return self._execute_import(session, import_run, path)
+        finally:
+            session.close()
+
+    def _execute_import(self, session, import_run: ImportRun, path: Path) -> ImportResult:
         source_filename = path.name
         raw_rows, header_mismatch = self._read_csv(path)
+        import_id = import_run.id
 
-        import_run = ImportRun(
-            started_at=datetime.now(UTC),
-            source_filename=source_filename,
-            total_rows=len(raw_rows),
-            status="running",
-        )
-        session.add(import_run)
+        import_run.total_rows = len(raw_rows)
         session.flush()
 
-        import_id = import_run.id
         logger.info("import started import_id=%s file=%s", import_id, source_filename)
         session.commit()
         _log_import_event(
