@@ -5,10 +5,10 @@ milestone_name: Web Admin & API
 current_phase: 06
 current_phase_name: rest-api
 status: executing
-stopped_at: Completed 06-02-PLAN.md
-last_updated: "2026-06-24T06:02:41.394Z"
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-06-24T06:03:00.000Z"
 last_activity: 2026-06-24
-last_activity_desc: Completed 06-02 service async handoff plan
+last_activity_desc: Completed 06-01 FastAPI skeleton and Docker HTTP plan
 progress:
   total_phases: 4
   completed_phases: 1
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-06-23)
 Phase: 06 (rest-api) — EXECUTING
 Plan: 4 of 4
 Status: Ready to execute
-Last activity: 2026-06-24 — Completed 06-02 service async handoff plan
+Last activity: 2026-06-24 — Completed 06-01 FastAPI skeleton and Docker HTTP plan
 
-Progress: [██████░░░░] 57%
+Progress: [███████░░░] 71%
 
 ## Performance Metrics
 
@@ -73,6 +73,8 @@ Recent decisions affecting current work:
 - RBAC/auth deferred — internal staff tool on trusted network
 - begin_workflow acquires scan mutex before import to avoid orphan import_runs on 409
 - Scan mutex enforced in DocumentScanService service layer for CLI and API parity
+- get_db lives in deps.py only; session.py unchanged
+- Compose healthcheck uses Python urllib probe per slim-image constraint
 
 ### Pending Todos
 
@@ -96,6 +98,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-06-24T06:02:41.388Z
-Stopped at: Completed 06-02-PLAN.md
+Last session: 2026-06-24T06:03:00.000Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
