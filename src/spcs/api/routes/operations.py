@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 
 from fastapi import APIRouter, HTTPException
@@ -17,7 +18,18 @@ from spcs.services.document_scan import DocumentScanService, ScanAlreadyRunningE
 from spcs.services.import_scan_workflow import ImportScanWorkflow
 from spcs.services.student_import import StudentImportService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(tags=["operations"])
+
+
+def _run_in_background(fn, *args, **kwargs) -> None:
+    """Run async job target; log unhandled exceptions for operator visibility."""
+    try:
+        fn(*args, **kwargs)
+    except Exception:
+        logger.exception("background job failed")
+        raise
 
 
 @router.post("/import", status_code=202, response_model=ImportAcceptedResponse)
@@ -27,7 +39,8 @@ def trigger_import(body: ImportRequest) -> ImportAcceptedResponse:
     service = StudentImportService()
     run_id = service.begin_import_run(resolved_path)
     threading.Thread(
-        target=lambda: service.execute_import(run_id, resolved_path),
+        target=_run_in_background,
+        args=(service.execute_import, run_id, resolved_path),
         daemon=True,
     ).start()
     return ImportAcceptedResponse(import_run_id=run_id)
@@ -42,7 +55,8 @@ def trigger_scan() -> ScanAcceptedResponse:
     except ScanAlreadyRunningError as exc:
         raise HTTPException(status_code=409, detail="Scan already in progress") from exc
     threading.Thread(
-        target=lambda: service.execute_scan(run_id),
+        target=_run_in_background,
+        args=(service.execute_scan, run_id),
         daemon=True,
     ).start()
     return ScanAcceptedResponse(scan_run_id=run_id)
@@ -64,8 +78,12 @@ def trigger_workflow(body: ImportRequest) -> WorkflowAcceptedResponse:
     import_run_id = begin.import_run_id
     scan_run_id = begin.scan_run_id
     threading.Thread(
-        target=lambda: workflow.execute_workflow(
-            import_run_id, scan_run_id, resolved_path
+        target=_run_in_background,
+        args=(
+            workflow.execute_workflow,
+            import_run_id,
+            scan_run_id,
+            resolved_path,
         ),
         daemon=True,
     ).start()
