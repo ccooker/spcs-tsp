@@ -78,19 +78,17 @@ def test_view_six_rows_per_student(database_url: str | None) -> None:
         assert academic_type is not None
         assert picture_type is not None
 
-        session.add(
-            StudentDocument(
-                student_number=partial,
-                document_type_id=academic_type.id,
-                relative_path="Academic/AC009902.pdf",
-            )
+        _ensure_document_link(
+            session,
+            partial,
+            academic_type.id,
+            "Academic/AC009902.pdf",
         )
-        session.add(
-            StudentDocument(
-                student_number=partial,
-                document_type_id=picture_type.id,
-                relative_path="Picture/009902.jpg",
-            )
+        _ensure_document_link(
+            session,
+            partial,
+            picture_type.id,
+            "Picture/009902.jpg",
         )
         session.commit()
 
@@ -131,12 +129,11 @@ def test_student_checklist_paths(database_url: str | None) -> None:
         )
         assert transcript_type is not None
 
-        session.add(
-            StudentDocument(
-                student_number=student_number,
-                document_type_id=transcript_type.id,
-                relative_path="Transcript/TR009903.pdf",
-            )
+        _ensure_document_link(
+            session,
+            student_number,
+            transcript_type.id,
+            "Transcript/TR009903.pdf",
         )
         session.commit()
     finally:
