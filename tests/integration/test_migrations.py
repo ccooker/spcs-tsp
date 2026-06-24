@@ -54,3 +54,20 @@ def test_alembic_upgrade_head_is_idempotent(database_url: str | None) -> None:
 
         count = connection.execute(text("SELECT COUNT(*) FROM document_types")).scalar_one()
         assert count == 6
+
+        view_rows = connection.execute(
+            text(
+                """
+                SELECT table_name
+                FROM information_schema.views
+                WHERE table_schema = 'public'
+                  AND table_name = 'completeness_status'
+                """
+            )
+        ).fetchall()
+        assert len(view_rows) == 1, "missing view: completeness_status"
+
+        scalar = connection.execute(
+            text("SELECT 1 FROM completeness_status LIMIT 1")
+        ).scalar_one()
+        assert scalar == 1
