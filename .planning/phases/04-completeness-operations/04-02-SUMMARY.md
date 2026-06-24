@@ -72,7 +72,7 @@ Each task was committed atomically:
 2. **Task 2: Cohort aggregation service and spcs report roster CLI** - `9b602f8` (feat)
 3. **Task 3: Full completeness integration wave verification** - `552270b` (fix)
 
-**Plan metadata:** pending (docs commit follows)
+**Plan metadata:** `fc12ff0` (docs)
 
 ## Files Created/Modified
 
