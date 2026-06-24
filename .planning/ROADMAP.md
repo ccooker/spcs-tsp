@@ -132,6 +132,6 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 3. File Discovery & Linking | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
-| 6. REST API | v2.0 | 4/4 | Complete   | 2026-06-24 |
+| 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
 | 7. Admin Dashboard Shell | v2.0 | 0/TBD | Not started | - |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |
