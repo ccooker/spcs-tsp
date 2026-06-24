@@ -22,17 +22,13 @@ Administrators can import a batch of students and immediately see which document
 
 
 
-## Current State (v1.0 — shipped 2026-06-24)
+## Current State (v2.0 in progress — Phase 6 complete 2026-06-24)
 
-
-
-- **Stack:** Python 3.12, Typer CLI, SQLAlchemy + Alembic, PostgreSQL 17, Docker Compose
-
-- **Workflow:** `spcs import-and-scan` (recommended) → `spcs report student|roster`; individual import/scan commands remain available
-
-- **Coverage:** ~1,465 LOC Python in `src/`, 141 files changed, 56+ integration tests green in Docker
-
-- **Requirements:** All 21 v1 requirements shipped (see `.planning/milestones/v1.0-REQUIREMENTS.md`)
+- **Stack:** Python 3.12, Typer CLI, FastAPI + uvicorn, SQLAlchemy + Alembic, PostgreSQL 17, Docker Compose
+- **CLI workflow:** `spcs import-and-scan` (recommended) → `spcs report student|roster`
+- **REST API:** FastAPI on port 8000 — health, student roster/detail, async import/scan/workflow (Phase 6)
+- **Coverage:** 95+ tests green in Docker (unit + integration)
+- **v1.0:** All 21 requirements shipped (see `.planning/milestones/v1.0-REQUIREMENTS.md`)
 
 
 
@@ -77,14 +73,15 @@ Administrators can import a batch of students and immediately see which document
 - ✓ Full CLI workflow documented in README — v1.0
 
 - ✓ Single import+scan CLI command (`spcs import-and-scan`) — Phase 5
+- ✓ FastAPI REST API with health endpoint and Docker HTTP exposure (INFR-05) — Phase 6
+- ✓ REST API student roster with completeness (API-01) — Phase 6
+- ✓ REST API per-student checklist detail (API-02) — Phase 6
+- ✓ REST API async import/scan/workflow triggers with polling (API-03) — Phase 6
 
 
 
 ### Active
 
-- [ ] **API-01**: REST API exposes student list with completeness status
-- [ ] **API-02**: REST API exposes per-student document detail and missing-document flags
-- [ ] **API-03**: REST API triggers import and scan operations
 - [ ] **UI-01**: Admin web dashboard with enterprise Bento grid layout
 - [ ] **UI-02**: Completeness matrix view (students × document types)
 - [ ] **UI-03**: Student search and filter by number, name, class, completeness status
@@ -185,5 +182,5 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-06-24 after Phase 5 Import-Scan Workflow complete*
+*Last updated: 2026-06-24 after Phase 6 REST API complete*
 
