@@ -38,7 +38,7 @@
 
 - [x] **COMP-01**: System flags each of the six document types as present or missing per student
 - [x] **COMP-02**: Missing document types are explicitly recorded — never silently ignored
-- [ ] **COMP-03**: Admin can view a completeness report listing students with any missing document types
+- [x] **COMP-03**: Admin can view a completeness report listing students with any missing document types
 - [x] **COMP-04**: Admin can view per-student document checklist showing present/missing status for all six types with linked file paths where present
 - [ ] **COMP-05**: Admin can trigger an on-demand re-scan to refresh file links after new files arrive on disk
 
@@ -109,7 +109,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LINK-05 | Phase 3 | Complete |
 | COMP-01 | Phase 4 | Complete |
 | COMP-02 | Phase 4 | Complete |
-| COMP-03 | Phase 4 | Pending |
+| COMP-03 | Phase 4 | Complete |
 | COMP-04 | Phase 4 | Complete |
 | COMP-05 | Phase 4 | Pending |
 | OPS-01 | Phase 4 | Pending |

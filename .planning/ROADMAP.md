@@ -126,7 +126,7 @@ Plans:
   5. Admin can trigger an on-demand re-scan to refresh file links after new files arrive on disk
   6. Admin can run import and scan commands via CLI inside the Docker application container
 
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 
 Plans:
 **Wave 1**
@@ -135,7 +135,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-02-PLAN.md — Cohort roster report with filters and sort (COMP-03)
+- [x] 04-02-PLAN.md — Cohort roster report with filters and sort (COMP-03)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -151,4 +151,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
 | 2. Student Import | 3/3 | Complete    | 2026-06-23 |
 | 3. File Discovery & Linking | 3/3 | Complete    | 2026-06-23 |
-| 4. Completeness & Operations | 1/3 | In Progress|  |
+| 4. Completeness & Operations | 2/3 | In Progress|  |
