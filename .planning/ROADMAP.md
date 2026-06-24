@@ -43,7 +43,12 @@ Full v1.0 phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md
   2. Command prints a combined summary with import counts (accepted/rejected/updated) and scan counts (linked/orphans/stale)
   3. Re-running the command is idempotent — same outcome as running `import students` then `scan documents` separately
   4. README documents the combined workflow as the recommended admin refresh path
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — ImportScanWorkflow service + unit tests (orchestration policy D-04–D-08)
+- [ ] 05-02-PLAN.md — Top-level import-and-scan CLI + integration tests (D-01–D-03, D-07–D-12)
+- [ ] 05-03-PLAN.md — README OPS-01 restructure (combo primary, advanced subsection D-13–D-16)
 
 ### Phase 6: REST API
 **Goal**: Administrators can access completeness data and trigger operations via HTTP
@@ -92,7 +97,7 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 2. Student Import | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 3. File Discovery & Linking | v1.0 | 3/3 | Complete | 2026-06-23 |
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
-| 5. Import-Scan Workflow | v2.0 | 0/TBD | Not started | - |
+| 5. Import-Scan Workflow | v2.0 | 0/3 | Not started | - |
 | 6. REST API | v2.0 | 0/TBD | Not started | - |
 | 7. Admin Dashboard Shell | v2.0 | 0/TBD | Not started | - |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |
