@@ -70,7 +70,7 @@ Each task was committed atomically:
 2. **Task 2: Latest import and scan run route handlers (GREEN)** - `ad524e8` (feat)
 3. **Fix: 404 test isolation on populated DB** - `a27828f` (fix)
 
-**Plan metadata:** see final docs commit
+**Plan metadata:** `939c147` (docs: complete plan)
 
 ## Files Created/Modified
 
