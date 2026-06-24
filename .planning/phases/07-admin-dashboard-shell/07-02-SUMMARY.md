@@ -68,7 +68,7 @@ Each task was committed atomically:
 1. **Task 1: Integration tests for latest-run endpoints (RED)** - `d15ac52` (test)
 2. **Task 2: Latest import and scan run route handlers (GREEN)** - `ad524e8` (feat)
 
-**Plan metadata:** pending SUMMARY commit
+**Plan metadata:** `09d4401` (docs: complete plan)
 
 ## Files Created/Modified
 
