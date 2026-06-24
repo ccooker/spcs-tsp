@@ -162,15 +162,48 @@ def test_student_checklist_paths(database_url: str | None) -> None:
 
 
 def _link_all_document_types(session, student_number: str) -> None:
-    """Create link rows for all six required document types."""
+    """Create link rows for all six required document types when absent."""
     doc_types = session.scalars(select(DocumentType).order_by(DocumentType.sort_order)).all()
     assert len(doc_types) == 6
+    existing_type_ids = set(
+        session.scalars(
+            select(StudentDocument.document_type_id).where(
+                StudentDocument.student_number == student_number
+            )
+        ).all()
+    )
     for doc_type in doc_types:
+        if doc_type.id in existing_type_ids:
+            continue
         session.add(
             StudentDocument(
                 student_number=student_number,
                 document_type_id=doc_type.id,
                 relative_path=f"{doc_type.folder_name}/{student_number}.pdf",
+            )
+        )
+    session.commit()
+
+
+def _ensure_document_link(
+    session,
+    student_number: str,
+    document_type_id: int,
+    relative_path: str,
+) -> None:
+    """Insert a student document link when that type is not yet linked."""
+    existing = session.scalar(
+        select(StudentDocument).where(
+            StudentDocument.student_number == student_number,
+            StudentDocument.document_type_id == document_type_id,
+        )
+    )
+    if existing is None:
+        session.add(
+            StudentDocument(
+                student_number=student_number,
+                document_type_id=document_type_id,
+                relative_path=relative_path,
             )
         )
 
@@ -206,19 +239,17 @@ def test_cohort_report_filters_and_sort(database_url: str | None) -> None:
         assert academic_type is not None
         assert picture_type is not None
 
-        session.add(
-            StudentDocument(
-                student_number=partial_sn,
-                document_type_id=academic_type.id,
-                relative_path="Academic/AC009911.pdf",
-            )
+        _ensure_document_link(
+            session,
+            partial_sn,
+            academic_type.id,
+            "Academic/AC009911.pdf",
         )
-        session.add(
-            StudentDocument(
-                student_number=partial_sn,
-                document_type_id=picture_type.id,
-                relative_path="Picture/009911.jpg",
-            )
+        _ensure_document_link(
+            session,
+            partial_sn,
+            picture_type.id,
+            "Picture/009911.jpg",
         )
         session.commit()
     finally:
@@ -250,8 +281,9 @@ def test_cohort_report_filters_and_sort(database_url: str | None) -> None:
 
     assert by_number[partial_sn].score == "2/6"
     assert by_number[partial_sn].status == "Incomplete"
-    assert "Academic" in by_number[partial_sn].missing_types
+    assert "Academic" not in by_number[partial_sn].missing_types
     assert "Picture" not in by_number[partial_sn].missing_types
+    assert "ECA" in by_number[partial_sn].missing_types
 
     assert by_number[never_sn].score == "0/6"
     assert by_number[never_sn].status == "Incomplete"

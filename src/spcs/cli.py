@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from spcs.services.completeness import (
     ChecklistRow,
+    CohortRow,
     CompletenessService,
     StudentHeader,
     StudentNotFoundError,
@@ -159,3 +160,56 @@ def report_student(
         raise typer.Exit(code=1) from exc
 
     _render_student_checklist(header, rows)
+
+
+def _render_cohort_report(rows: list[CohortRow]) -> None:
+    console = Console()
+    table = Table(title="Student Document Completeness")
+    for col in (
+        "student_number",
+        "full_name",
+        "class_name",
+        "year",
+        "score",
+        "status",
+        "missing_types",
+    ):
+        table.add_column(col.replace("_", " ").title())
+    for row in rows:
+        table.add_row(
+            row.student_number,
+            row.full_name or "",
+            row.class_name or "",
+            row.year or "",
+            row.score,
+            row.status,
+            row.missing_types,
+        )
+    console.print(table)
+
+
+@report_app.command("roster")
+def report_roster(
+    class_name: Annotated[
+        str | None,
+        typer.Option("--class", help="Filter by class name"),
+    ] = None,
+    year: Annotated[
+        str | None,
+        typer.Option("--year", help="Filter by year"),
+    ] = None,
+) -> None:
+    """Show all students sorted by completeness score ascending (lowest first)."""
+    console = Console()
+    service = CompletenessService()
+    try:
+        rows = service.get_cohort(class_name, year)
+    except SQLAlchemyError as exc:
+        console.print(f"[red]Database error:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    if not rows:
+        console.print("No students in roster. Run import first.")
+        raise typer.Exit(code=0)
+
+    _render_cohort_report(rows)

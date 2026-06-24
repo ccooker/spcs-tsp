@@ -38,6 +38,47 @@ class ChecklistRow:
     path: str
 
 
+@dataclass
+class CohortRow:
+    """One student row in a flat cohort completeness report."""
+
+    student_number: str
+    full_name: str | None
+    class_name: str | None
+    year: str | None
+    score: str
+    status: str
+    missing_types: str
+
+
+COHORT_SQL = """
+WITH student_scores AS (
+    SELECT
+        cs.student_number,
+        SUM(CASE WHEN cs.is_present THEN 1 ELSE 0 END) AS present_count,
+        string_agg(
+            cs.document_type_name,
+            ', ' ORDER BY cs.sort_order
+        ) FILTER (WHERE NOT cs.is_present) AS missing_types
+    FROM completeness_status cs
+    GROUP BY cs.student_number
+)
+SELECT
+    s.student_number,
+    s.full_name,
+    s.class_name,
+    s.year,
+    ss.present_count || '/6' AS score,
+    CASE WHEN ss.present_count = 6 THEN 'Complete' ELSE 'Incomplete' END AS status,
+    COALESCE(ss.missing_types, '') AS missing_types_raw
+FROM students s
+JOIN student_scores ss ON ss.student_number = s.student_number
+WHERE (CAST(:class_name AS VARCHAR) IS NULL OR s.class_name = :class_name)
+  AND (CAST(:year AS VARCHAR) IS NULL OR s.year = :year)
+ORDER BY ss.present_count ASC, s.student_number ASC
+"""
+
+
 class CompletenessService:
     """Query completeness_status for per-student document checklists."""
 
@@ -97,3 +138,39 @@ class CompletenessService:
             for row in checklist_rows
         ]
         return header, rows
+
+    def get_cohort(
+        self,
+        class_name: str | None,
+        year: str | None,
+    ) -> list[CohortRow]:
+        """Return flat cohort roster sorted by lowest completeness score first."""
+        session = SessionLocal()
+        try:
+            return self._get_cohort(session, class_name, year)
+        finally:
+            session.close()
+
+    def _get_cohort(
+        self,
+        session,
+        class_name: str | None,
+        year: str | None,
+    ) -> list[CohortRow]:
+        rows = session.execute(
+            text(COHORT_SQL),
+            {"class_name": class_name, "year": year},
+        ).mappings().all()
+
+        return [
+            CohortRow(
+                student_number=row["student_number"],
+                full_name=row["full_name"],
+                class_name=row["class_name"],
+                year=row["year"],
+                score=row["score"],
+                status=row["status"],
+                missing_types=row["missing_types_raw"] or "—",
+            )
+            for row in rows
+        ]
