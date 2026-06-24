@@ -55,6 +55,22 @@ docker compose exec app uv run spcs report roster --class "Form 6A" --year 2025
 
 The roster includes complete and incomplete students. Each row shows a score (e.g. `4/6`), status (`Complete` or `Incomplete`), and human-readable missing document types.
 
+### Advanced / step-by-step
+
+Use individual commands when you only need part of the refresh workflow. Both remain fully supported for partial operations:
+
+**Re-import roster without re-scan** (CSV changed, document files unchanged on disk):
+
+```bash
+docker compose exec app uv run spcs import students /app/data/templates/students.csv
+```
+
+**Re-scan after files changed on disk** without re-importing the CSV. This refreshes file links from the read-only `data/Student/` mount — there is no separate `rescan` alias:
+
+```bash
+docker compose exec app uv run spcs scan documents
+```
+
 ## Data layout
 
 Student documents live under `data/Student/` with six required subfolders:
