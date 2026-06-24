@@ -1,494 +1,511 @@
 # Pitfalls Research
 
-**Domain:** School student transcript/document management (CSV import, file linking, Docker deployment)
-**Researched:** 2026-06-21
-**Confidence:** MEDIUM
+**Domain:** v2.0 Web Admin & API — adding FastAPI REST API + React Bento dashboard to existing Docker CLI/SQLAlchemy app
+**Researched:** 2026-06-23
+**Confidence:** HIGH (codebase-specific integration); MEDIUM (React/FastAPI deployment patterns)
+
+> **Scope:** Pitfalls when **adding** HTTP API and web UI to the shipped v1.0 stack (`StudentImportService`, `DocumentScanService`, `CompletenessService`, sync SQLAlchemy + psycopg, `docker compose exec` CLI workflow). v1 import/scan/Docker pitfalls were addressed in Phases 1–4 — see `.planning/milestones/v1.0-REQUIREMENTS.md`.
 
 ## Critical Pitfalls
 
-### Pitfall 1: Student Number Normalization Mismatch Between CSV and Filenames
+### Pitfall 1: Re-Implementing Domain Logic in FastAPI Route Handlers
 
 **What goes wrong:**
-CSV imports store student numbers as integers (`1234`) while document files use zero-padded strings (`001234.jpg`, `AC001234.pdf`). The scan reports every document as missing even though files exist on disk — or worse, links files to the wrong student when partial matches occur.
+API endpoints duplicate CSV validation, filename matching, completeness SQL, or upsert logic inline. CLI and API diverge — a bug fixed in `spcs scan documents` still breaks the dashboard; completeness counts differ between CLI report and web matrix.
 
 **Why it happens:**
-Excel strips leading zeros when admins open or re-save CSV exports. PostgreSQL may also coerce numeric-looking IDs if the column is typed as integer. Filenames in `data/Student/` preserve the school's canonical padded format, but the import pipeline normalizes them differently.
+Developers treat FastAPI routes as the "real" application and copy-paste from `cli.py` render helpers or rewrite queries "for JSON." The existing service layer (`src/spcs/services/`) already encapsulates all v1 business rules.
 
 **How to avoid:**
-- Store `student_number` as `TEXT` (or `VARCHAR`) with a fixed-width normalization function applied at import AND scan time (e.g., always left-pad to N digits).
-- Reject or quarantine CSV rows where `student_number` fails a format regex before insert.
-- Document for admins: never open CSV in Excel for editing — use UTF-8 CSV export from the source system or a text editor.
-- Add a pre-import validation report showing sample IDs from CSV vs. sample filenames found on disk.
+- Route handlers call existing services only: `StudentImportService().run()`, `DocumentScanService().run()`, `CompletenessService().get_cohort()` / `get_checklist()`.
+- Return Pydantic response models mapped from existing dataclasses (`ImportResult`, `ScanResult`, `CohortRow`, `ChecklistRow`).
+- CLI remains a thin presentation layer (Rich tables); API is a thin serialization layer (JSON).
+- Add integration tests that assert CLI and API produce identical counts for the same fixture DB.
 
 **Warning signs:**
-- High missing-document rate (>50%) immediately after first scan despite files being visible in Explorer.
-- Student numbers in DB are shorter than filenames in `Picture/` or `Academic/`.
-- Re-importing the "same" CSV creates duplicate students instead of updating existing ones.
+- New SQL strings appear under `src/spcs/api/` instead of `services/completeness.py`.
+- API returns different `score` format than `spcs report roster`.
+- Import validation rules updated in `schemas/student_csv.py` but API has separate request model.
 
 **Phase to address:**
-Phase 2 (CSV Import Pipeline) — define canonical ID normalization; Phase 3 (File Discovery & Linking) — apply identical normalization before filename matching.
+Phase 5 (REST API Foundation) — enforce "services-only" rule in plan success criteria.
 
 ---
 
-### Pitfall 2: Atomic COPY Failure Leaves Admins With Zero Students
+### Pitfall 2: Running Import/Scan Synchronously Inside HTTP Request Handlers
 
 **What goes wrong:**
-A single malformed row (bad date, BOM-prefixed first field, embedded comma in an unquoted name) causes the entire CSV import to roll back. Admins believe import succeeded because the command ran, but the students table is empty or unchanged.
+`POST /api/import` or `POST /api/scan` calls `service.run()` inline. The HTTP connection blocks for 30 seconds to several minutes while the filesystem walk completes. Uvicorn worker is occupied; browser/proxy times out; admin clicks "Scan" again, triggering overlapping scans that race on `student_documents` upserts.
 
 **Why it happens:**
-PostgreSQL `COPY` is all-or-nothing. School CSV exports commonly have Windows-1252 encoding, `MM/DD/YYYY` dates, `N/A` placeholders, and UTF-8 BOM from Excel "CSV UTF-8" saves. Developers default to direct `COPY` into the production `students` table.
+v1 CLI runs import/scan synchronously — that pattern is correct for `docker compose exec` but wrong for HTTP. Developers copy `DocumentScanService().run()` directly into a route because it "already works."
 
 **How to avoid:**
-- Use a two-stage pipeline: load raw CSV into an unconstrained `students_staging` table, validate row-by-row, quarantine bad rows to `import_errors` with line numbers and reasons.
-- Explicitly handle: `HEADER`, `ENCODING 'UTF8'`, `NULL ''` (empty cells → SQL NULL), BOM stripping on first field.
-- Promote clean staging rows via `INSERT ... ON CONFLICT (student_number) DO UPDATE` for idempotent re-imports.
-- Return an import summary: accepted / rejected / updated counts — never silent success.
+- Return immediately with `{ "job_id": <import_run_id|scan_run_id>, "status": "running" }` — tables `import_runs` and `scan_runs` already track `status`, `started_at`, `completed_at`.
+- Execute work in a dedicated thread (`run_in_threadpool`) or subprocess, **not** `BackgroundTasks` (same process, no isolation, dies on worker restart).
+- Add `GET /api/jobs/{id}` (or separate import/scan status endpoints) polling `import_runs` / `scan_runs`.
+- Enforce a mutex: reject new scan/import if another run has `status='running'` (503 + message).
+- UI shows progress via poll interval (2–5s) and disables trigger buttons while running.
 
 **Warning signs:**
-- Import command exits with error but admin only sees a generic "failed" message.
-- Row count in `students` doesn't match CSV line count minus header.
-- First student_number in DB has invisible garbage characters (BOM artifact).
+- Scan API returns full `ScanResult` only after minutes.
+- Multiple `scan_runs` rows with `status='running'` and no `completed_at`.
+- Gateway timeout (502/504) in Docker logs during scan.
+- `links_updated` counts differ between concurrent runs.
 
 **Phase to address:**
-Phase 2 (CSV Import Pipeline)
+Phase 6 (Operations API & Jobs) — API-03 and ENH-01.
 
 ---
 
-### Pitfall 3: Docker Volume Mount Silently Points at an Empty Directory
+### Pitfall 3: Using FastAPI BackgroundTasks for Long-Running Scan/Import
 
 **What goes wrong:**
-The scan service runs successfully but finds zero files. The container's `/data/Student` mount is an auto-created empty directory because the host path in `docker-compose.yml` was wrong, used Git Bash–mangled syntax, or wasn't shared in Docker Desktop settings.
+Scan appears "async" but still blocks the worker thread pool, shares the request-scoped DB session (closed when response returns), provides no retry on failure, and vanishes if the container restarts mid-scan. Admin sees "started" but job silently dies.
 
 **Why it happens:**
-On Windows, `-v` shorthand creates missing host paths as empty directories instead of failing. Git Bash converts `/c/@code/...` paths incorrectly. The project lives at `C:\@code\spcs-tsp\data\Student\` — a non-standard path that Docker Desktop may not have in its file-sharing allowlist.
+FastAPI docs prominently feature `BackgroundTasks` for "fire and forget." It feels like the right tool without reading the limitation: same process, no persistence, no concurrency control.
 
 **How to avoid:**
-- Use `--mount type=bind,source=...,target=...,readonly` syntax so invalid paths fail loudly.
-- In `docker-compose.yml`, use Windows-friendly absolute paths or `${PWD}/data/Student` from PowerShell (not Git Bash).
-- Add a startup health check: verify mount exists, is readable, and contains expected subfolders (`Picture`, `Academic`, `ECA`, `Reference`, `Testimonial`, `Transcript`).
-- Log file count per subfolder on startup; fail if all counts are zero when CSV has students.
+- Use `BackgroundTasks` only for sub-second work (audit log write, cache invalidation).
+- For import/scan: thread pool or subprocess calling services with a **fresh** `SessionLocal()` inside the worker — never pass the request session.
+- Persist status in `import_runs` / `scan_runs` before returning HTTP 202.
+- Defer Celery/Redis until multi-school scale; v2 internal staff tool does not need a broker yet.
 
 **Warning signs:**
-- Scan completes in milliseconds with 0 files found.
-- `docker exec` into container shows empty `/data/Student` but host folder has thousands of files.
-- Different results running locally vs. in Docker for the same dataset.
+- `Session is closed` errors in background task logs.
+- Job marked `running` forever after container restart.
+- Background task exceptions swallowed with no `status='failed'` update.
 
 **Phase to address:**
-Phase 1 (Database Schema & Docker Foundation)
+Phase 6 (Operations API & Jobs).
 
 ---
 
-### Pitfall 4: Case-Sensitive Filename Matching in Linux Container on Windows Host
+### Pitfall 4: Blocking the Event Loop with Sync SQLAlchemy in `async def` Routes
 
 **What goes wrong:**
-Files named `ac001234.pdf` or `Ac001234.pdf` on a case-insensitive Windows NTFS volume are not matched by a scanner looking for `AC{student_number}.pdf`. Documents flagged missing despite being present. Conversely, two files differing only by case may collide unpredictably.
+FastAPI routes declared `async def` call sync `SessionLocal()`, sync `service.run()`, and sync filesystem walks. Under concurrent dashboard loads, latency spikes — the event loop serializes all DB and I/O work. "Async API" performs worse than sync CLI.
 
 **Why it happens:**
-Docker containers run Linux, which matches filenames case-sensitively. Windows bind mounts via WSL2/9p can exhibit mixed behavior — case-insensitive creation but case-sensitive access from the container. School staff or scanners may produce inconsistent casing.
+FastAPI tutorials default to `async def`. The v1 codebase uses sync SQLAlchemy 2.0 + psycopg (`postgresql+psycopg://`) throughout — no `AsyncSession` exists yet.
 
 **How to avoid:**
-- Normalize filenames to uppercase prefix convention at scan time: compare `UPPER(prefix) + student_number + extension`.
-- Optionally rename non-conforming files to canonical case during a one-time migration (with admin approval).
-- Log near-misses: files that match student number but fail prefix/extension rules.
-- Document canonical patterns explicitly: `AC`, `ECA`, `R`, `T`, `TR` prefixes are uppercase.
+- **Preferred for v2 (low concurrency, internal tool):** use sync `def` routes for all DB-bound endpoints; FastAPI runs them in a thread pool automatically.
+- Wrap existing sync services with `run_in_threadpool` only for the long import/scan trigger endpoints.
+- If migrating to async later: add `asyncpg` + `AsyncSession` as a separate phase — do not mix sync sessions inside `async def` without wrapping.
+- Read endpoints (`GET /students`, completeness list) stay fast with existing sync queries + indexes; no async migration required for v2.
 
 **Warning signs:**
-- Files visible in Windows Explorer but reported missing in scan output.
-- Same student has duplicate links after manual file renames.
-- Intermittent match failures after files are touched on Windows.
+- All routes are `async def` but grep shows no `await db.execute`.
+- CPU low, latency high under 5 concurrent browser tabs.
+- MissingGreenlet errors after partial async migration.
 
 **Phase to address:**
-Phase 3 (File Discovery & Linking)
+Phase 5 (REST API Foundation) — decide sync-vs-async explicitly in plan; default sync for v2.
 
 ---
 
-### Pitfall 5: Orphan Files and Wrong-Student Links Go Undetected
+### Pitfall 5: Breaking v1 Bootstrap by Replacing the Entrypoint with Uvicorn Only
 
 **What goes wrong:**
-Files with valid naming conventions but no matching student in the DB accumulate silently (orphans). Worse: a misnamed file (`AC001234.pdf` containing student 005678's transcript) links to the wrong student with no warning — a FERPA data breach risk.
+`scripts/entrypoint.sh` changes from `bootstrap → tail -f /dev/null` to `uvicorn` only. Alembic migrations and mount validation (`MountValidator`, `audit_log` events) no longer run on `docker compose up`. Empty mount or schema drift goes undetected until first API call fails.
 
 **Why it happens:**
-Scanners focus on "find files for known students" (inner join mindset) rather than bidirectional validation. Schools assume filename = content, but staff sometimes misfile documents. PowerSchool and similar SIS systems report "unrecovered documents" when metadata is lost during DB imports — the same class of failure applies here when links break.
+Adding HTTP is treated as replacing the idle container pattern rather than extending it. Bootstrap logic lives in `spcs.bootstrap`, separate from CLI/API.
 
 **How to avoid:**
-- Run bidirectional reconciliation: (a) per-student missing doc report, (b) per-file orphan report for files matching naming patterns but no student.
-- Never auto-link without validating prefix maps to the correct document category folder.
-- Add optional content-spot-check hooks (v2): flag when PDF metadata or first-page text doesn't match student name.
-- Move convention-violating files to a `Failed/` or `Quarantine/` report — don't silently skip.
-- Surface orphan count prominently in scan summary.
+- Entrypoint sequence: `uv run python -m spcs.bootstrap || exit 1` → `exec uvicorn spcs.api.main:app --host 0.0.0.0 --port 8000`.
+- Keep `docker compose exec app uv run spcs …` working — same image, CLI subcommand unchanged.
+- Health check hits `/api/health` only **after** bootstrap succeeds.
+- Do not move mount validation into a lazy "first request" hook.
 
 **Warning signs:**
-- Orphan file count grows over time with no admin visibility.
-- Admins discover wrong documents only when manually opening files.
-- `FileNotExist.txt` placeholder files in folders are counted as real documents.
+- `docker compose up` serves HTTP but `audit_log` lacks recent `startup.complete`.
+- Schema missing new v2 tables because bootstrap was skipped.
+- README still documents exec workflow but entrypoint no longer supports idle+exec pattern (both should work).
 
 **Phase to address:**
-Phase 3 (File Discovery & Linking); Phase 4 (Missing Document Reporting)
+Phase 8 (Docker HTTP Deployment).
 
 ---
 
-### Pitfall 6: Storing Host Filesystem Paths in PostgreSQL
+### Pitfall 6: SPA Static Mount Shadowing API Routes
 
 **What goes wrong:**
-Database stores `C:\@code\spcs-tsp\data\Student\Academic\AC001234.pdf`. Links break when deployed on Docker (`/data/Student/Academic/AC001234.pdf`), on a different admin machine, or when the volume mount path changes.
+React build mounted at `/` with `StaticFiles` catches all paths including `/api/students` and `/docs`. API returns `index.html` for JSON requests; OpenAPI UI broken; frontend fetch gets HTML instead of JSON.
 
 **Why it happens:**
-Developers store the absolute path returned by the scanner's runtime environment. Quick to implement, breaks across environments.
+Tutorial pattern `app.mount("/", StaticFiles(...))` is added before API routers registered, or catch-all SPA fallback is too greedy.
 
 **How to avoid:**
-- Store logical document identity: `(student_number, document_type, relative_path)` where `relative_path` is always from the `Student/` root (e.g., `Academic/AC001234.pdf`).
-- Resolve full path at runtime from a configurable `DATA_ROOT` environment variable.
-- Never persist container-internal or host-absolute paths in the database.
+- Register all API routers under `/api` **first**.
+- Mount static assets at `/assets` (Vite default) or use `SPAStaticFiles` with fallback to `index.html` only for non-API paths.
+- Order: API routes → `/api` prefix → static mount last.
+- Integration test: `GET /api/students` returns `application/json`, not HTML.
 
 **Warning signs:**
-- File links work in dev but show "not found" in Docker.
-- Path column contains backslashes on Windows and forward slashes in Docker for the same record.
-- Database dump from one machine unusable on another.
+- Browser network tab shows `index.html` response for API calls.
+- `SyntaxError: Unexpected token '<'` in React console.
+- Direct URL `/dashboard` works but API calls from same origin fail.
 
 **Phase to address:**
-Phase 1 (Database Schema & Docker Foundation); Phase 3 (File Discovery & Linking)
+Phase 8 (Docker HTTP Deployment) or Phase 7 if dev proxy configured separately.
 
 ---
 
-### Pitfall 7: Missing-Document Logic Treats "Wrong File" as "No File"
+### Pitfall 7: Hardcoding API Base URL in React Build (Vite `VITE_*`)
 
 **What goes wrong:**
-A student has `AC001234.docx` instead of `AC001234.pdf` in `Academic/`. System reports "Academic: missing" with no explanation, so admins search for a file that partially exists under a non-conforming name.
+Frontend built with `VITE_API_URL=http://localhost:8000`. Works in dev; breaks in Docker when API and SPA share one origin on port 8080. CORS preflights appear unnecessarily; mixed-content if HTTPS added later.
 
 **Why it happens:**
-Strict extension and prefix matching (correct for v1) without a secondary "near match" diagnostic. Admins assume the system checked thoroughly.
+Create React App / Vite convention embeds env at build time. Dev server runs on `:5173`, API on `:8000` — different origins.
 
 **How to avoid:**
-- Three-tier status per document category: `present` (exact match), `near_match` (right student number, wrong extension/prefix/folder), `missing` (no file with that student number in category folder).
-- Include near-match details in admin reports: "Found AC001234.docx — expected .pdf".
-- Exclude known placeholder files (`FileNotExist.txt`) from match candidates via explicit denylist.
+- **Production (same container):** use relative URLs — `fetch('/api/students')` — no env var needed.
+- **Dev only:** Vite proxy in `vite.config.ts` forwarding `/api` → `localhost:8000`.
+- Single Dockerfile multi-stage build: frontend `npm run build` with empty or relative API base.
+- Document both modes in README; never require rebuild to change API host in production.
 
 **Warning signs:**
-- Admins insist "the file is there" but system says missing.
-- Picture folder has `.jpeg` or `.png` but convention expects `.jpg` only.
+- `.env.production` contains `localhost` URLs.
+- Production dashboard calls wrong port from browser.
+- CORS errors only in production, not dev.
 
 **Phase to address:**
-Phase 3 (File Discovery & Linking); Phase 4 (Missing Document Reporting)
+Phase 7 (React Admin Dashboard) + Phase 8 (Docker build).
 
 ---
 
-### Pitfall 8: Non-Idempotent Re-Scan Corrupts Link State
+### Pitfall 8: Adding CORS `allow_origins=["*"]` for an Internal Same-Origin App
 
 **What goes wrong:**
-Running a second CSV import or re-scan duplicates document link rows, clears valid links, or leaves stale links pointing to deleted files. Admins can't trust the missing-document report after routine re-imports.
+CORS middleware added because dev used separate ports; shipped to production with wildcard origins. Any website an admin visits can call the unauthenticated API if they reach the school network. Combined with no RBAC (v2 scope), this exposes student roster JSON cross-origin.
 
 **Why it happens:**
-Import and scan are treated as one-shot scripts without upsert semantics or scan versioning. No `last_scanned_at` or file checksum tracking.
+Copy-paste from FastAPI CORS tutorial. Dev pain (5173 → 8000) solved with `*` instead of explicit dev origins.
 
 **How to avoid:**
-- CSV import: `ON CONFLICT` upsert on `student_number`; never blind `TRUNCATE` + reload in production.
-- File links: upsert on `(student_id, document_type)` — update `relative_path`, `file_size`, `last_seen_at` on re-scan; mark `status = 'missing'` when file no longer exists (don't delete the row).
-- Track `scan_runs` table with timestamp, file counts, and delta from previous run.
-- Make the full pipeline idempotent: running twice produces identical DB state if inputs unchanged.
+- **Same-origin production (recommended):** omit CORS middleware entirely when SPA served from FastAPI/nginx same host.
+- **Dev only:** `CORSMiddleware` gated on `ENVIRONMENT=development` with `allow_origins=["http://localhost:5173"]`.
+- Never `allow_credentials=True` with wildcard origins.
+- If split containers later: explicit origin list for school admin hostname only.
 
 **Warning signs:**
-- Duplicate rows in document_links for same student + category.
-- Missing count changes wildly between identical scans.
-- Deleted files still show as "present" after re-scan.
+- `allow_origins=["*"]` in committed code without env guard.
+- CORS middleware runs in production Compose profile.
+- Preflight OPTIONS succeeds from arbitrary Origin header.
 
 **Phase to address:**
-Phase 2 (CSV Import Pipeline); Phase 4 (Scan Orchestration & Reporting)
+Phase 5 (REST API Foundation) + Phase 8 (deployment config).
 
 ---
 
-### Pitfall 9: FERPA Exposure via Over-Broad Access and Missing Audit Trail
+### Pitfall 9: Shipping HTTP Without Any Auth Perimeter ("Internal Tool")
 
 **What goes wrong:**
-Any staff member who can reach the Docker host or database can read all student photos, transcripts, and contact info. A CSV export or scan report emailed to the wrong person constitutes a FERPA violation. No log of who queried which student record.
+Port 8080 published to school LAN with no authentication. API-01 exposes full student roster with names; API-02 exposes document paths including transcript locations. Any device on the network — guest Wi-Fi, compromised laptop — reads FERPA-protected education records. v2 explicitly defers RBAC (ENH-04) but **zero auth ≠ internal-safe**.
 
 **Why it happens:**
-v1 focuses on import/linking and defers auth to "later." Developers assume internal network = safe. Student photos and transcripts are FERPA education records regardless of storage format. FERPA is not a software certification — it governs institutional practices, but systems must support role-based access, audit trails, and consent tracking.
+PROJECT.md says "staff/admin only" and "no RBAC yet." Teams interpret that as no auth at all rather than network-level or shared-secret gate.
 
 **How to avoid:**
-- Even in v1 CLI/backend: require authenticated service account for DB access; don't expose PostgreSQL port publicly in Docker Compose.
-- Mount `data/Student/` read-only in the container.
-- Design schema now for `audit_log(user, action, student_id, timestamp)` even if v1 only writes scan events.
-- Plan role-based access before web UI: registrar vs. homeroom teacher vs. admin scopes.
-- Never log full student PII (DOB, contact) at INFO level — use student_number only.
-- Encrypt PostgreSQL volume at rest if deployed beyond a single admin workstation.
+- Minimum v2 gate (pick one, document in README): HTTP basic auth at reverse proxy, single shared API key header, VPN-only access, or IP allowlist on Compose-published port.
+- Log API access to existing `audit_log` (extend event types: `api.roster.view`, `api.scan.trigger`).
+- Do not expose PostgreSQL port when adding HTTP — keep DB internal-only (v1 correct pattern).
+- Disable or protect `/docs` and `/redoc` in production (`ENVIRONMENT=production`).
+- Plan ENH-04 RBAC without removing the interim gate.
 
 **Warning signs:**
-- `docker-compose.yml` publishes port 5432 to `0.0.0.0`.
-- Application logs contain student names + DOB + contact in plain text.
-- Scan reports saved to a shared folder with open ACLs.
-- No way to answer "who viewed student X's transcript last Tuesday?"
+- `ports: "8080:8080"` in compose with no auth middleware or proxy config.
+- OpenAPI docs reachable from browser without login.
+- No audit events for web-initiated operations.
 
 **Phase to address:**
-Phase 1 (Database Schema & Docker Foundation) — schema hooks; Phase 5 (API & Web UI) — enforce access controls before any browser access to documents.
+Phase 5 (API Foundation — auth dependency stub) + Phase 8 (network perimeter).
 
 ---
 
-### Pitfall 10: CSV Column Header Drift Breaks Silent Field Mapping
+### Pitfall 10: Exposing Uvicorn Directly on the School Network
 
 **What goes wrong:**
-Admin exports CSV with columns `Student ID`, `Surname`, `DOB` but importer expects `student_number`, `last_name`, `date_of_birth`. Import maps wrong columns or inserts NULLs into required fields without clear errors.
+Docker publishes Uvicorn port 8000 to `0.0.0.0`. No reverse proxy validates Host headers or TLS. Vulnerable to misconfigured Host-header auth bypass patterns; no rate limiting; no static asset caching.
 
 **Why it happens:**
-School SIS exports use vendor-specific headers. Developers hard-code column positions or names without validation.
+Simplest path for v2 "just add a port." Uvicorn is an ASGI server, not an edge proxy.
 
 **How to avoid:**
-- Ship a documented CSV template with exact required headers.
-- Validate headers before any row processing; fail with explicit "expected X, got Y" message.
-- Support a configurable header mapping file (`csv_mapping.yaml`) for known SIS export variants.
-- Preview first 5 rows parsed result before committing import.
+- Acceptable v2 minimum: Uvicorn bound to `0.0.0.0:8000` **inside** Docker network only; host publishes through Caddy/nginx/Traefik with TLS or IP restriction.
+- If uvicorn must be host-published: set `--forwarded-allow-ips` to trusted proxy only; never `"*"`.
+- Use `request.scope["path"]` not `request.url.path` in any auth middleware (Host-header reconstruction issues).
+- Keep read-only document mount (`:ro`) — API must not serve raw filesystem paths; only metadata from DB.
 
 **Warning signs:**
-- All students import but names are blank or DOB is NULL.
-- Gender/class fields contain data from wrong columns.
-- Import "succeeds" with warnings nobody reads.
+- No proxy service in compose but port published to host.
+- Auth checks use `request.url.path`.
+- HTTP (not HTTPS) on network reachable from student devices.
 
 **Phase to address:**
-Phase 2 (CSV Import Pipeline)
+Phase 8 (Docker HTTP Deployment).
 
 ---
 
-### Pitfall 11: Duplicate Student Numbers Within a Single CSV Batch
+### Pitfall 11: Concurrent CLI Exec and API-Triggered Scan/Import
 
 **What goes wrong:**
-The CSV contains two rows with the same `student_number` (e.g., re-enrolled student listed twice, or copy-paste error). PostgreSQL `INSERT ... ON CONFLICT DO UPDATE` fails with "cannot affect row a second time" and the entire batch aborts — or worse, only the last duplicate wins with no warning about the conflict.
+Admin runs `docker compose exec app uv run spcs scan documents` while dashboard triggers scan via API. Two scans interleave upserts on `student_documents`; `scan_runs` shows two `running` rows; completeness view flickers; orphan records inconsistent.
 
 **Why it happens:**
-School exports sometimes include duplicate rows across cohorts or after manual merges. Developers assume CSV uniqueness without deduplication in staging.
+v1 assumed single-operator CLI. v2 adds second entry point without global lock.
 
 **How to avoid:**
-- Detect duplicate `student_number` values in staging before upsert; quarantine all but one (deterministic winner: latest enrollment date, or last row in file).
-- Report duplicate count in import summary with line numbers of all conflicting rows.
-- Never pass duplicate keys directly to a single `ON CONFLICT` statement.
+- Application-level lock: DB advisory lock (`pg_advisory_lock`) or `scan_runs.status='running'` check at start of `DocumentScanService.run()` and `StudentImportService.run()`.
+- API returns 409 Conflict if lock held; CLI prints same message and exits 1.
+- UI disables scan/import buttons when job running (poll status endpoint).
 
 **Warning signs:**
-- Import fails with PostgreSQL error 21000 (ON CONFLICT second update).
-- Student count in DB is lower than unique IDs in CSV.
-- Same student appears twice with different class/year values after import.
+- Overlapping `running` rows in `import_runs` / `scan_runs`.
+- Different `scan_run_id` on orphans from same logical scan.
+- Integration tests pass individually but fail when run in parallel.
 
 **Phase to address:**
-Phase 2 (CSV Import Pipeline)
+Phase 6 (Operations API & Jobs) — add lock to services (shared by CLI and API).
 
 ---
 
-### Pitfall 12: Docker initdb.d Scripts Treated as Schema Migration Tool
+### Pitfall 12: Dashboard Shows Stale Completeness Without Last-Scan Context
 
 **What goes wrong:**
-Developer adds a new table or column to `init.sql` in `/docker-entrypoint-initdb.d/` and expects it to apply on `docker compose up`. Nothing changes — or worse, a failed init script on first boot leaves a partially initialized data volume that skips all future init scripts.
+Admin uploads new PDFs to `data/Student/`, refreshes browser, matrix still shows old missing flags. Admin trusts UI over filesystem; files "exist" but DB links unchanged because no scan ran. v1 README already documents this for CLI — web UI makes it worse by feeling "live."
 
 **Why it happens:**
-Official PostgreSQL Docker image runs init scripts **only when the data directory is empty**. Once a named volume exists, init scripts are permanently skipped. This is by design to prevent overwriting existing databases.
+API-01/02 read DB state only (correct — CompletenessService is read-only). UI lacks "last scan" timestamp and prominent re-scan action.
 
 **How to avoid:**
-- Use `/docker-entrypoint-initdb.d/` only for first-boot bootstrap (create DB, seed document types).
-- Use a dedicated migration tool (Flyway, Alembic, golang-migrate) for all schema changes after initial deploy.
-- If init fails mid-run, `docker compose down --volumes` and fix the script before retry — document this in README.
-- Ensure init SQL connects to the correct database (`\c spcs` before DDL if not using `POSTGRES_DB`).
+- Include `last_scan_at` (from latest completed `scan_runs.completed_at`) in roster API response.
+- Bento dashboard header: "Data as of {timestamp} — run scan to refresh."
+- After scan job completes, UI auto-refetches roster (poll job → refetch on success).
+- Never imply real-time filesystem sync — out of scope per PROJECT.md.
 
 **Warning signs:**
-- Log shows "Database directory appears to contain a database; Skipping initialization".
-- Schema changes in init scripts never appear in running DB.
-- Container restarts after init failure but scripts don't re-run.
+- UI has no scan timestamp anywhere.
+- Refresh button only re-fetches API without triggering scan.
+- Admins report "bug" when files added but UI unchanged (expected without scan).
 
 **Phase to address:**
-Phase 1 (Database Schema & Docker Foundation)
+Phase 7 (React Admin Dashboard) + Phase 5 (API response schema).
 
 ---
 
-### Pitfall 13: Ambiguous Multiple Files for Same Student and Document Type
+### Pitfall 13: CSV Upload Path Traversal or Wrong Mount via API Import
 
 **What goes wrong:**
-Folder contains `AC001234.pdf` and `AC001234 (1).pdf` or `AC001234_old.pdf`. Scanner picks one arbitrarily or creates duplicate link rows. Admin sees "present" but opens the wrong version; re-scan flips which file is linked.
+API-03 accepts CSV upload or path parameter. Attacker or misconfigured client passes `../../../etc/passwd` or writes outside `/app/data/templates`. Import reads wrong file or fails opaquely.
 
 **Why it happens:**
-Staff re-scan documents, Windows creates "(1)" copies, or corrected versions are saved alongside originals. Scanner uses first-match-wins without tie-breaking rules.
+CLI uses explicit path argument validated by Typer (`exists=True`). HTTP multipart upload is a new surface; developers save to temp dir without validation.
 
 **How to avoid:**
-- Define explicit tie-break: prefer exact canonical name match; if multiple, prefer newest `mtime`; log warning for multiples.
-- Store `alternate_paths` or flag `multiple_candidates = true` in scan report.
-- Never silently overwrite a link without recording the previous path.
+- Accept multipart upload only; save to controlled temp dir (`/tmp/spcs-imports/`).
+- Reuse `StudentImportService.run(path)` — no new import logic.
+- Reject path-based import via API entirely (upload bytes only).
+- Max file size limit; virus scan out of scope but document in README.
+- v1 templates mount stays read-only; uploads land in writable temp, not templates.
 
 **Warning signs:**
-- Same student + category has multiple rows in document_links.
-- Linked file mtime is older than another file with same student number prefix.
-- Admin reports "wrong version" of transcript linked.
+- API accepts arbitrary filesystem path string from client.
+- Uploaded CSV persists in git-tracked directories.
+- Import service invoked with user-controlled absolute paths.
 
 **Phase to address:**
-Phase 3 (File Discovery & Linking)
+Phase 6 (Operations API & Jobs).
 
 ---
 
-### Pitfall 14: Excel Serial Dates and Ambiguous Date Formats in CSV
+### Pitfall 14: Multi-Stage Dockerfile Invalidates Frontend Cache on Every Python Change
 
 **What goes wrong:**
-DOB column contains `45234` (Excel serial) or `03/04/2015` (March 4 vs April 3 ambiguity). Import either fails entirely or silently stores wrong birth dates — a serious PII data integrity issue.
+Single Dockerfile copies entire repo before `npm run build`. Any Python file change triggers full Node install + Vite build in CI. Build times balloon; team skips frontend rebuilds and ships stale UI bundle.
 
 **Why it happens:**
-Admins export from Excel without formatting date columns as text. International schools use DD/MM/YYYY while US systems use MM/DD/YYYY. PostgreSQL date parsing is strict.
+Monorepo Docker build without layer ordering discipline.
 
 **How to avoid:**
-- Document required date format in CSV template (`YYYY-MM-DD` ISO 8601).
-- Reject Excel serial numbers (>30000 integer in date column) with explicit error.
-- Parse dates in application layer with explicit format string; never rely on PostgreSQL implicit cast from ambiguous strings.
-- Quarantine rows with unparseable dates to `import_errors`.
+- Stage 1: `frontend/` — copy `package.json` + lockfile, `npm ci`, then copy sources, `npm run build`.
+- Stage 2: Python builder (existing uv pattern).
+- Final stage: copy Python venv + `frontend/dist` only.
+- Compose build args for `SKIP_FRONTEND_BUILD` in API-only dev profile.
 
 **Warning signs:**
-- All DOBs cluster around 1970 or year 1900 (serial number misinterpretation).
-- Import succeeds but DOB values are impossible (future dates, age >100).
-- Same CSV works on one admin machine but not another (locale difference).
+- `COPY . .` before npm install in frontend stage.
+- Python commit triggers 3-minute Node build.
+- `frontend/dist` missing in container → runtime 404 for assets.
 
 **Phase to address:**
-Phase 2 (CSV Import Pipeline)
+Phase 8 (Docker HTTP Deployment).
+
+---
+
+### Pitfall 15: Removing or Breaking CLI Workflow When Adding Web UI
+
+**What goes wrong:**
+Entrypoint only runs Uvicorn; ops runbook still says `docker compose exec app uv run spcs import …` but container has no idle mode. Automation scripts from v1 break; admins lose batch workflow during API outages.
+
+**Why it happens:**
+Web UI treated as replacement rather than alternate presentation layer.
+
+**How to avoid:**
+- Same image supports both: HTTP server as default CMD, CLI via exec (works while uvicorn runs).
+- ENH-01 (`import` then `scan` single command) implemented in services layer, exposed as both CLI subcommand and API endpoint.
+- README documents both paths; integration tests cover CLI and API triggers.
+
+**Warning signs:**
+- CLI commands fail with "database locked" or port conflict when HTTP running (shouldn't happen with proper session handling).
+- v1 integration tests removed instead of extended.
+- Ops documentation only mentions browser URL.
+
+**Phase to address:**
+Phase 6 (ENH-01) + Phase 8 (entrypoint design).
 
 ---
 
 ## Technical Debt Patterns
 
-Shortcuts that seem reasonable but create long-term problems.
-
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| Direct `COPY` into `students` table | Fastest import code | One bad row fails entire batch; no error row details | Never for production school data |
-| Store absolute file paths in DB | Simple scanner implementation | All links break on Docker/path change | Never |
-| Skip orphan file reporting | Simpler scan logic | Misfiled documents accumulate undetected; FERPA risk | Never |
-| `TRUNCATE` + full re-import on every CSV | Clean slate each time | Loses link history, breaks incremental scans, downtime | Never with linked documents |
-| Case-sensitive exact filename match only | Simple regex | False missing reports on Windows-hosted files | MVP only if normalization layer planned immediately |
-| Defer audit logging to v2 | Faster v1 delivery | FERPA incident response impossible; retrofit is expensive | Only if v1 is single-admin CLI on isolated machine |
-| Hardcode 6 document categories in code | Matches current folder structure | Adding categories requires code deploy | Acceptable for v1; use DB enum/config table before web UI |
-| Use initdb.d for schema changes after first deploy | No migration tool setup | Schema drift; init scripts silently ignored | Never after first boot |
-| First-match-wins for duplicate files | Simple scan loop | Wrong document version linked; non-deterministic re-scans | Never |
+| Duplicate query logic in API routes | Faster first endpoint | CLI/API drift, double maintenance | Never |
+| `BackgroundTasks` for scan/import | Quick "async" demo | Lost jobs, session errors, no mutex | Never for scan/import |
+| `async def` + sync SQLAlchemy unwrapped | Matches tutorials | Event loop blocking under load | Never on hot paths |
+| Full asyncpg migration for v2 | "Modern" stack | Large refactor of tested sync services | Defer until concurrency proves insufficient |
+| CORS `*` in all environments | Dev works immediately | Cross-origin data leak on LAN | Never in production |
+| No auth ("internal tool") | Ship UI faster | FERPA exposure via API-01/02 | Never — use network gate minimum |
+| Separate dev API URL baked into build | Dev clarity | Production misconfiguration | Dev-only via Vite proxy |
+| Celery + Redis for v2 | "Proper" job queue | Ops complexity for single school | Defer until proven need |
+| Skip job status polling UI | Simpler frontend | Admins trigger duplicate scans | Never for API-03 |
+| Mount SPA at `/` before API | One-line FastAPI setup | Broken API routes | Never |
 
 ## Integration Gotchas
 
-Common mistakes when connecting to external services.
-
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| PostgreSQL (Docker) | Using `COPY` with host file path inside container | Use application-level CSV read + `COPY FROM STDIN`, or stage via `\copy` from client |
-| PostgreSQL (Docker) | Publishing DB port to host network | Keep DB on internal Docker network; only API/CLI connects |
-| PostgreSQL (Docker) | Editing init.sql expecting it to apply on restart | Use Flyway/Alembic migrations; initdb.d is first-boot only |
-| PostgreSQL (Docker) | Init script fails once, volume persists broken state | `docker compose down --volumes`, fix script, redeploy |
-| Windows host filesystem | Mounting with Git Bash path syntax | Use PowerShell paths or `//c/...` prefix; set `COMPOSE_CONVERT_WINDOWS_PATHS=1` |
-| School SIS CSV export | Trusting Excel-round-tripped CSV | Require export directly from SIS or UTF-8 save; validate IDs against filename samples |
-| Docker volume (`data/Student/`) | Read-write mount for scan-only service | Mount read-only (`:ro`) — scanner must not mutate source documents |
-| Future web UI file serving | Serving files by raw path from DB query | Serve via authenticated API that resolves `DATA_ROOT` + relative path; check authorization per student |
+| FastAPI ↔ SQLAlchemy (v1 sync) | New async engine alongside sync without plan | Sync `def` routes + existing `SessionLocal` for v2; optional async phase later |
+| FastAPI ↔ Typer CLI | Separate code paths for import/scan | Both call `StudentImportService` / `DocumentScanService` |
+| FastAPI ↔ `import_runs` / `scan_runs` | Ignore existing audit tables | Return run IDs; poll status from same tables CLI writes |
+| React (Vite) ↔ FastAPI dev | CORS `*` + absolute localhost URL | Vite proxy `/api`; relative URLs in production |
+| React SPA ↔ FastAPI prod | Separate ports, CORS everywhere | Same-origin: FastAPI serves `dist/` or nginx reverse proxy |
+| Docker Compose ↔ HTTP | Publish DB port for debugging | Publish app port only; DB stays internal network |
+| Docker entrypoint ↔ bootstrap | Uvicorn replaces bootstrap | `bootstrap && uvicorn` chain in entrypoint.sh |
+| OpenAPI `/docs` ↔ production | Public docs on school LAN | Disable or auth-gate in production env |
+| `data/Student/` mount | Writable mount for API convenience | Keep `:ro` — v2 still no file upload to disk |
+| `audit_log` ↔ web ops | Web actions not audited | Log `api.import.trigger`, `api.scan.trigger`, `api.roster.export` |
+| Windows Docker ↔ new port | Same Git Bash path issues as v1 | Document PowerShell URL; test bind mount + port together |
 
 ## Performance Traps
 
-Patterns that work at small scale but fail as usage grows.
-
 | Trap | Symptoms | Prevention | When It Breaks |
 |------|----------|------------|----------------|
-| Full directory walk on every scan | Scan takes minutes as `data/Student/` grows | Index scan results; only re-walk changed files (mtime/size); incremental scan per category | ~5,000+ files or slow network mounts |
-| N+1 DB queries per file | Scan slows linearly with student count | Batch insert/upsert links; query all students once, match in memory | ~500+ students |
-| Loading entire CSV into memory | OOM on large cohort imports | Stream CSV rows; batch commits every N rows | CSV >10MB or 2,000+ rows |
-| Synchronous scan blocking API | Timeouts when admin triggers scan via future UI | Background job with progress table; return scan_run_id immediately | Any interactive UI |
-| No index on `student_number` | Import and link queries slow | Unique index on `students.student_number`; composite index on `document_links(student_id, document_type)` | ~1,000+ students |
+| N+1 queries in roster API | Slow dashboard load | Reuse `CompletenessService` cohort SQL (single query); paginate if roster >500 | ~500+ students without pagination |
+| Unpaginated student list JSON | Multi-MB response, browser hang | `?limit=&offset=` or cursor pagination on API-01 | ~1000+ students |
+| Synchronous scan blocking worker | All API requests slow during scan | Job queue in thread + mutex; scan outside request lifecycle | Any scan during school hours |
+| Full cohort CSV export in memory | OOM on export | Stream CSV response (`StreamingResponse`) | Large cohort CSV export (UI-04) |
+| StaticFiles serving large JS bundle without cache headers | Slow repeat visits | Nginx cache headers or `StaticFiles` cache-control for hashed assets | Noticeable on remote admin VPN |
+| Missing index on filter columns | Slow search by class/year | Indexes on `students.class_name`, `students.year` (verify in migrations) | Filter-heavy UI-03 usage |
 
 ## Security Mistakes
 
-Domain-specific security issues beyond general web security.
-
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| Student photos treated as "just images," not FERPA records | Unauthorized disclosure of biometric-adjacent PII | Classify all 6 categories as education records; apply same access controls |
-| Scan report CSV emailed unencrypted | FERPA violation if intercepted | Deliver reports in-app or via encrypted school channels; redact contact fields in summary exports |
-| Docker Compose secrets in `.env` committed to git | Database credentials + student data path exposed | Use `.env.example`; gitignore `.env`; Docker secrets for production |
-| Logging scan results with full student names + DOB | PII in log aggregation systems | Log student_number only; debug logs behind explicit flag |
-| No read-only enforcement on document volume | Container compromise allows file tampering/deletion | Bind mount `:ro`; separate backup path outside container |
-| Shared admin password for all staff | No accountability for record access | Individual accounts before web UI; audit_log from day one of multi-user |
-| Wrong-student file link undetected | FERPA breach — student A sees student B's transcript | Bidirectional reconciliation; orphan + near-match reports |
+| API exposes raw filesystem paths for download | Direct file access bypassing audit | API-02 returns metadata only; file serving deferred (out of scope v1/v2) |
+| No auth on roster endpoint | FERPA violation — bulk student PII | Minimum shared-secret or network gate; audit_log writes |
+| `/docs` public on LAN | Attack surface mapping | Disable in production settings |
+| Trusting `X-Forwarded-*` from any client | IP allowlist bypass | `--forwarded-allow-ips` set to proxy IP only |
+| Upload CSV without size/type validation | DoS or malicious content | Max size, `.csv` only, temp dir isolation |
+| Logging full API responses | PII in log aggregation | Log student_number counts, not full roster JSON |
+| Publishing PostgreSQL when adding HTTP | DB bypass of API controls | Keep v1 pattern — no host DB port |
 
 ## UX Pitfalls
 
-Common user experience mistakes in this domain.
-
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| "Import failed" with no row-level detail | Admin can't fix CSV without developer help | Show line number, column, and reason for each rejected row |
-| Missing-doc report lists only "missing" | Admin doesn't know if file is misnamed vs. truly absent | Three-tier status: present / near_match / missing with actionable hints |
-| No import preview | Admin commits 500-row import before seeing mapping errors | Preview parsed rows + header mapping confirmation step |
-| Scan summary shows only counts | Admin can't find which students need attention | Sortable per-student matrix: 6 columns (Picture, Academic, ECA, Reference, Testimonial, Transcript) with status icons |
-| Orphan files invisible | Misfiled documents never corrected | Dedicated "unlinked files" report with suggested student matches |
-| Re-import requires developer | Admin afraid to update student roster | Idempotent "import again" with clear changed/added/unchanged summary |
-| Duplicate CSV rows silently dropped | Admin thinks roster is complete but students missing | Report duplicate IDs with line numbers before commit |
+| Scan button with no progress | Admin clicks repeatedly | Job ID + spinner + poll until complete |
+| Matrix shows missing with no "last updated" | Distrust of system | Prominent last-scan timestamp |
+| Export CSV unlike CLI roster columns | Confusion across tools | Same columns as `spcs report roster` (UI-04) |
+| Bento grid without mobile consideration | Unusable on tablet | Responsive grid — admin may use iPad on floor |
+| Error messages from API raw stack traces | Scary/unclear | Map service exceptions to stable error codes |
+| Search/filter client-side only | Slow with full roster fetch | Server-side filter params matching CLI `--class` / `--year` |
+| No empty state after first deploy | Blank dashboard confusion | "Import students to begin" with link to upload/import |
 
 ## "Looks Done But Isn't" Checklist
 
-Things that appear complete but are missing critical pieces.
-
-- [ ] **CSV Import:** Often missing staging table and row-level error report — verify rejected rows are queryable with line numbers, not just logged to stderr
-- [ ] **CSV Import:** Often missing idempotent re-import — verify importing the same file twice doesn't duplicate students
-- [ ] **CSV Import:** Often missing in-batch duplicate detection — verify two rows with same student_number are flagged before upsert
-- [ ] **File Scan:** Often missing startup mount validation — verify container fails fast when `data/Student/` is empty or unmounted
-- [ ] **File Scan:** Often missing placeholder exclusion — verify `FileNotExist.txt` is not counted as a student document
-- [ ] **File Linking:** Often missing leading-zero normalization — verify CSV student `1234` matches file `001234.jpg`
-- [ ] **File Linking:** Often missing near-match diagnostics — verify `AC001234.docx` is reported as near-match, not silent missing
-- [ ] **File Linking:** Often missing multiple-file warning — verify `AC001234.pdf` + `AC001234 (1).pdf` triggers admin-visible warning
-- [ ] **Missing Docs Report:** Often missing per-category breakdown — verify all 6 categories reported per student, not just a single "incomplete" flag
-- [ ] **Docker Deployment:** Often missing read-only document mount — verify container cannot write to `data/Student/`
-- [ ] **Docker Deployment:** Often missing migration tool — verify schema changes apply after first boot without wiping volume
-- [ ] **FERPA Readiness:** Often missing audit trail schema — verify `audit_log` table exists even if v1 only logs scan events
-- [ ] **Orphan Files:** Often not reported at all — verify scan output includes files with no matching student
+- [ ] **API-01 roster:** Returns same completeness score format as CLI (`4/6`, not decimal 0.67)
+- [ ] **API-02 detail:** All six document types present with `Present`/`MISSING` — not just aggregate flag
+- [ ] **API-03 import:** Returns job ID immediately — does not block until import completes
+- [ ] **API-03 scan:** Mutex prevents concurrent scan with CLI or second API call
+- [ ] **Job status:** Failed import/scan sets `status='failed'` with retrievable error — not stuck `running`
+- [ ] **CLI parity:** `docker compose exec app uv run spcs report roster` matches API after same scan
+- [ ] **Bootstrap:** `audit_log` contains `startup.complete` after compose up with HTTP
+- [ ] **SPA routing:** Direct browser URL to dashboard route returns 200 (not 404)
+- [ ] **API vs SPA:** `/api/students` returns JSON when SPA mounted at `/`
+- [ ] **CORS:** Production same-origin has no wildcard CORS middleware
+- [ ] **Auth gate:** Unauthenticated request to `/api/students` returns 401/403 (or connection blocked at proxy)
+- [ ] **Read-only docs:** Container cannot write to `data/Student/` after HTTP added
+- [ ] **DB internal:** PostgreSQL port still not published to host
+- [ ] **OpenAPI:** `/docs` disabled or protected in production compose profile
+- [ ] **ENH-01:** Single import+scan operation atomic from user perspective (one button / one CLI command)
+- [ ] **UI-04 export:** CSV matches CLI roster columns and sort order (incomplete first)
 
 ## Recovery Strategies
 
-When pitfalls occur despite prevention, how to recover.
-
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Leading-zero mismatch | MEDIUM | Add normalization function; run one-time `UPDATE students SET student_number = LPAD(...)` ; re-scan all folders |
-| Corrupted partial import | LOW | Truncate staging (not production); fix CSV; re-import via staging pipeline |
-| Wrong Docker mount | LOW | Fix compose path; restart container; re-run scan (idempotent upsert rebuilds links) |
-| Absolute paths in DB | MEDIUM | Migration: strip `DATA_ROOT` prefix from stored paths; set relative_path column |
-| Duplicate link rows | MEDIUM | `DELETE` duplicates keeping latest `last_seen_at`; add unique constraint on `(student_id, document_type)` |
-| Wrong-student file links | HIGH | Manual audit of affected students; quarantine misnamed files; notify school per FERPA incident protocol |
-| FERPA exposure (open DB port) | HIGH | Immediately restrict network; rotate credentials; review access logs; document incident |
-| Broken init volume after failed bootstrap | LOW | `docker compose down --volumes`; fix init script; redeploy fresh |
-| Excel serial dates imported | MEDIUM | Identify affected rows; re-import with corrected ISO dates via staging pipeline |
+| API/CLI logic drift | MEDIUM | Diff service outputs; delete duplicate route logic; add parity integration test |
+| Stuck `running` job row | LOW | Admin script to mark failed; fix mutex release in `finally` block; re-trigger scan |
+| Concurrent scan corruption | MEDIUM | Pick latest `scan_run_id`; re-run idempotent scan; verify orphan counts |
+| SPA mount broke API | LOW | Re-register routers before static mount; redeploy |
+| CORS/auth misconfiguration | LOW | Remove wildcard CORS; add proxy auth; rotate shared secret |
+| Hardcoded API URL in prod build | LOW | Rebuild frontend with relative URLs; redeploy single container |
+| Bootstrap skipped | MEDIUM | Fix entrypoint; `docker compose up --force-recreate`; verify migrations |
+| Event loop blocking | MEDIUM | Convert hot paths to sync `def` routes; measure latency before async migration |
 
 ## Pitfall-to-Phase Mapping
 
-How roadmap phases should address these pitfalls.
-
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| Student number normalization mismatch | Phase 2 + Phase 3 | Import student `001234`, file `AC001234.pdf` links correctly; Excel-stripped `1234` is rejected or normalized |
-| Atomic COPY failure | Phase 2 | Import CSV with one bad row: 499 accepted, 1 in `import_errors` with line number |
-| Docker volume empty mount | Phase 1 | Container startup fails when mount path wrong; succeeds with file count > 0 |
-| Case-sensitive filename mismatch | Phase 3 | `ac001234.pdf` matches as near-match or canonical match after normalization |
-| Orphan files undetected | Phase 3 + Phase 4 | Scan report lists files in `Academic/` with no matching student |
-| Absolute paths in DB | Phase 1 + Phase 3 | DB stores `Academic/AC001234.pdf`; resolves correctly with different `DATA_ROOT` values |
-| Wrong-file vs missing-file | Phase 3 + Phase 4 | `AC001234.docx` shows near-match, not missing; `FileNotExist.txt` ignored |
-| Non-idempotent re-scan | Phase 2 + Phase 4 | Two identical scans produce identical row counts and statuses |
-| FERPA audit/access gaps | Phase 1 (schema) + Phase 5 (enforcement) | `audit_log` table exists; DB port not published; document mount is read-only |
-| CSV header drift | Phase 2 | Wrong headers fail with explicit mapping error before row insert |
-| Duplicate IDs in single CSV batch | Phase 2 | CSV with duplicate student_number: quarantined with line numbers, not batch abort |
-| initdb.d as migration tool | Phase 1 | Schema change via Flyway applies on existing volume without wipe |
-| Multiple files same student+type | Phase 3 | Warning logged; deterministic winner chosen; alternate paths reported |
-| Excel serial / ambiguous dates | Phase 2 | Serial `45234` rejected; `2015-03-04` parsed correctly as ISO |
+| Logic duplication in routes | Phase 5: REST API Foundation | Integration test: API vs CLI same counts on fixture DB |
+| Sync import/scan in HTTP handler | Phase 6: Operations API & Jobs | POST returns <1s with job ID; completion via poll |
+| BackgroundTasks for long jobs | Phase 6 | Kill worker mid-scan — job status reflects failure |
+| Sync SQLAlchemy in async routes | Phase 5 | Load test 10 concurrent GETs — p95 stable |
+| Entrypoint skips bootstrap | Phase 8: Docker HTTP Deployment | `audit_log` startup events after compose up |
+| SPA shadows API routes | Phase 8 | `curl /api/students` returns JSON not HTML |
+| Hardcoded VITE API URL | Phase 7 + Phase 8 | Production build works with no `VITE_*` env |
+| CORS wildcard in production | Phase 5 + Phase 8 | No CORS headers on same-origin prod requests |
+| No auth perimeter | Phase 5 + Phase 8 | Unauthenticated curl rejected |
+| Uvicorn exposed without proxy | Phase 8 | Document proxy or IP restrict; verify Host header handling |
+| Concurrent CLI + API jobs | Phase 6 | Parallel CLI + API scan — second call gets 409 |
+| Stale completeness UX | Phase 7 | UI shows `last_scan_at`; refetch after job completes |
+| CSV upload path traversal | Phase 6 | API rejects path parameters; upload-only |
+| Dockerfile cache busting | Phase 8 | Python-only commit — frontend layer cached |
+| CLI workflow broken | Phase 6 + Phase 8 | `docker compose exec` import/scan succeed while HTTP up |
 
-**Suggested phase ordering rationale:**
-1. **Phase 1** — Schema, Docker, relative paths, mount validation, audit_log schema, read-only volumes, migration tool (not just initdb.d)
-2. **Phase 2** — Staging import, normalization, idempotent upsert, header validation, duplicate detection, date parsing, error reporting
-3. **Phase 3** — File scanner, case normalization, orphan detection, near-match logic, placeholder exclusion, multiple-file tie-breaking
-4. **Phase 4** — Missing-document matrix, scan orchestration, idempotent re-scan, scan_runs tracking
-5. **Phase 5** — API/Web UI with FERPA access controls (deferred but schema-ready)
+**Suggested v2 phase ordering rationale:**
+1. **Phase 5 (REST API Foundation)** — FastAPI skeleton, read endpoints (API-01/02), sync routes over existing services, auth stub, no CORS in prod
+2. **Phase 6 (Operations API & Jobs)** — API-03 triggers, job polling, mutex in services, ENH-01, upload handling
+3. **Phase 7 (React Admin Dashboard)** — Bento UI (UI-01–04), relative API URLs, job progress UX, last-scan display
+4. **Phase 8 (Docker HTTP Deployment)** — entrypoint bootstrap+uvicorn, multi-stage frontend build, port publish, SPA mount order, `/docs` prod guard
 
 ## Sources
 
-- [Idempotent CSV Loads into PostgreSQL (Elysiate)](https://www.elysiate.com/blog/idempotent-csv-loads-into-postgresql-patterns-and-pitfalls) — staging table, replay-safe imports (MEDIUM confidence)
-- [Upserts from CSV: ON CONFLICT patterns (Elysiate)](https://www.elysiate.com/blog/upserts-from-csv-on-conflict-patterns-that-scale) — duplicate keys in batch break ON CONFLICT (MEDIUM confidence)
-- [PostgreSQL CSV COPY Error Fix (SplitForge)](https://splitforge.app/blog/postgresql-csv-copy-error-fix) — BOM, encoding, NULL handling (MEDIUM confidence)
-- [Leading zero in CSV (Microsoft Q&A)](https://learn.microsoft.com/en-us/answers/questions/5202117/leading-zero-in-csv-document) — Excel strips zeros on open (MEDIUM confidence)
-- [Docker volumes & case insensitive directories (JDriven)](https://jdriven.com/blog/2019/09/docker-volumes-case-insensitive-directories) — Windows bind mount case behavior (MEDIUM confidence)
-- [Docker for Win: Case sensitivity (#6013)](https://github.com/docker/for-win/issues/6013) — case-sensitive access on Windows bind mounts (MEDIUM confidence)
-- [Advanced PostgreSQL Docker Initialization (Docker Docs)](https://docs.docker.com/guides/postgresql/advanced-configuration-and-initialization/) — initdb.d runs only on empty data dir (HIGH confidence)
-- [PowerSchool Document Attachments Troubleshooting](https://ps.powerschool-docs.com/pssis-admin/latest/troubleshooting-document-attachments) — orphaned documents, metadata loss on import (MEDIUM confidence)
-- [GEGI Folders Audit](https://gegi.freshdesk.com/support/solutions/articles/24000017935-folders-audit-tracking-the-required-student-documents) — missing document tracking patterns (MEDIUM confidence)
-- [FERPA Compliance Best Practices (DocuWare)](https://start.docuware.com/blog/document-management/ferpa-compliance) — RBAC, audit trails, education record classification (MEDIUM confidence)
-- Project context: `C:/@code/spcs-tsp/.planning/PROJECT.md` — filename conventions, folder structure, Docker requirement (HIGH confidence)
-- Local data: `data/Student/*/FileNotExist.txt` placeholder files confirmed in workspace (HIGH confidence)
+- Project codebase: `src/spcs/cli.py`, `services/*.py`, `db/session.py`, `scripts/entrypoint.sh`, `docker-compose.yml` (HIGH confidence)
+- `.planning/PROJECT.md` — v2 requirements API-01–03, UI-01–04, ENH-01 (HIGH confidence)
+- [FastAPI Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/) — forwarded headers, root_path (HIGH confidence)
+- [Serving React SPA with FastAPI StaticFiles](https://stackoverflow.com/questions/64493872/how-do-i-serve-a-react-built-front-end-on-a-fastapi-backend) — SPA fallback routing (MEDIUM confidence)
+- [FastAPI async vs sync SQLAlchemy](https://www.logiclooptech.dev/fastapi-async-vs-sync-when-to-use-each-benchmarks-and-real-world-tips/) — sync routes for blocking ORM (MEDIUM confidence)
+- [BadHost / Starlette auth bypass](https://letsdatascience.com/blog/badhost-starlette-auth-bypass-fastapi-vllm-litellm) — reverse proxy importance (MEDIUM confidence)
+- `.planning/research/STACK.md` — defer asyncpg; uvicorn; same-container pattern (HIGH confidence)
+- `.planning/research/ARCHITECTURE.md` — thin API over services; skip Redis at v1 scale (HIGH confidence)
+- v1 shipped patterns: `import_runs.status`, `scan_runs.status` for job tracking (HIGH confidence — codebase)
 
 ---
-*Pitfalls research for: SPCS Student Transcript System*
-*Researched: 2026-06-21*
+*Pitfalls research for: SPCS v2.0 Web Admin & API milestone*
+*Researched: 2026-06-23*
