@@ -2,8 +2,10 @@
 
 from fastapi import FastAPI
 
-from spcs.api.routes import health, students
+from spcs.api.routes import health, operations, runs, students
 
 app = FastAPI(title="SPCS Transcript API", version="2.0.0")
 app.include_router(health.router, prefix="/api/v1")
 app.include_router(students.router, prefix="/api/v1")
+app.include_router(operations.router, prefix="/api/v1")
+app.include_router(runs.router, prefix="/api/v1")
