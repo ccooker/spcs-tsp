@@ -558,17 +558,17 @@ def test_api_students_returns_json_not_spa_html():
 | A4 | Cohort ≤1000 students makes client-side full-roster fetch acceptable | Summary | Performance degradation; would need stats API or server filter |
 | A5 | shadcn `dashboard-01` block adapts cleanly to Vite (blocks show Next.js paths) | Pattern 4 | Manual port of sidebar components may take extra time |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Vitest scope for Phase 7**
+1. **Vitest scope for Phase 7** — RESOLVED
    - What we know: STACK.md marks frontend tests optional; config has `nyquist_validation: true`.
-   - What's unclear: Whether Wave 0 adds Vitest or relies on pytest integration tests only.
-   - Recommendation: Minimum — pytest integration for `app.frontend()` + latest-run endpoints; optional Vitest for `computeCohortStats` unit test.
+   - Resolution: 07-01 Task 3 adds Vitest + `web/vitest.config.ts` with unit tests for `computeCohortStats` and `getHealthBand` only; pytest integration tests cover backend (`test_api_frontend.py`, `test_api_runs_latest.py`). No component/E2E Vitest scope this phase.
+   - Plan reference: `07-01-PLAN.md` Task 3 (API client types and cohort aggregation utilities)
 
-2. **README scope**
+2. **README scope** — RESOLVED
    - What we know: README contradicts current entrypoint (uvicorn already runs).
-   - What's unclear: Whether Phase 7 plan includes README update or defer to ship.
-   - Recommendation: Include README update in Phase 7 — INFR-06 success criterion requires admins discover browser URL.
+   - Resolution: 07-03 Task 3 updates README Quickstart with `http://localhost:8000` dashboard URL, optional Vite two-process dev workflow, and removes idle-container (`tail -f /dev/null`) claims.
+   - Plan reference: `07-03-PLAN.md` Task 3 (README browser URL and dev workflow docs)
 
 ## Environment Availability
 
