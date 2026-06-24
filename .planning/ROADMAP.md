@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation** - Docker stack, schema, mount validation, and audit-ready config (completed 2026-06-22)
 - [x] **Phase 2: Student Import** - CSV import with validation, upsert, and normalization (completed 2026-06-23)
 - [x] **Phase 3: File Discovery & Linking** - Scan six folders and link files to students by convention (completed 2026-06-23)
-- [ ] **Phase 4: Completeness & Operations** - Missing-doc flags, reports, re-scan, and full CLI workflow
+- [x] **Phase 4: Completeness & Operations** - Missing-doc flags, reports, re-scan, and full CLI workflow (completed 2026-06-24)
 
 ## Phase Details
 
@@ -126,7 +126,7 @@ Plans:
   5. Admin can trigger an on-demand re-scan to refresh file links after new files arrive on disk
   6. Admin can run import and scan commands via CLI inside the Docker application container
 
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -139,7 +139,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 04-03-PLAN.md — Migration view test, README OPS-01 workflow, COMP-05 gate (OPS-01, COMP-05)
+- [x] 04-03-PLAN.md — Migration view test, README OPS-01 workflow, COMP-05 gate (OPS-01, COMP-05)
 
 ## Progress
 
@@ -151,4 +151,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation | 4/4 | Complete   | 2026-06-22 |
 | 2. Student Import | 3/3 | Complete    | 2026-06-23 |
 | 3. File Discovery & Linking | 3/3 | Complete    | 2026-06-23 |
-| 4. Completeness & Operations | 2/3 | In Progress|  |
+| 4. Completeness & Operations | 3/3 | Complete   | 2026-06-24 |

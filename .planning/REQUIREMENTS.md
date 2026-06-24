@@ -40,11 +40,11 @@
 - [x] **COMP-02**: Missing document types are explicitly recorded — never silently ignored
 - [x] **COMP-03**: Admin can view a completeness report listing students with any missing document types
 - [x] **COMP-04**: Admin can view per-student document checklist showing present/missing status for all six types with linked file paths where present
-- [ ] **COMP-05**: Admin can trigger an on-demand re-scan to refresh file links after new files arrive on disk
+- [x] **COMP-05**: Admin can trigger an on-demand re-scan to refresh file links after new files arrive on disk
 
 ### Operations
 
-- [ ] **OPS-01**: Admin can run import and scan via CLI commands inside the Docker application container
+- [x] **OPS-01**: Admin can run import and scan via CLI commands inside the Docker application container
 - [ ] **OPS-02**: Database schema includes audit_log table structure for future FERPA compliance (scan/import events recorded)
 
 ## v2 Requirements
@@ -111,8 +111,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | COMP-02 | Phase 4 | Complete |
 | COMP-03 | Phase 4 | Complete |
 | COMP-04 | Phase 4 | Complete |
-| COMP-05 | Phase 4 | Pending |
-| OPS-01 | Phase 4 | Pending |
+| COMP-05 | Phase 4 | Complete |
+| OPS-01 | Phase 4 | Complete |
 
 **Coverage:**
 
