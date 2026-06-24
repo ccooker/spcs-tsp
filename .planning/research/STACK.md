@@ -1,245 +1,258 @@
 # Stack Research
 
-**Domain:** Docker-based student transcript/document management (internal school admin tool)
-**Researched:** 2026-06-21
-**Confidence:** HIGH (core backend/database); MEDIUM (future frontend specifics)
+**Domain:** v2.0 Web Admin & API — FastAPI REST + React Bento SPA on existing SPCS CLI backend
+**Researched:** 2026-06-23
+**Confidence:** HIGH (backend/API/Docker); MEDIUM (frontend patch versions)
+
+## Scope
+
+This document covers **stack additions and changes only** for milestone v2.0. The following v1.0 stack is validated and unchanged:
+
+| Layer | Keep as-is |
+|-------|------------|
+| Runtime | Python 3.12, uv, hatchling |
+| CLI | Typer 0.26.7, Rich (transitive) |
+| Data | SQLAlchemy 2.0.51, Alembic 1.18.4, psycopg 3.3.4, PostgreSQL 17 |
+| Config | Pydantic 2.13.4, pydantic-settings 2.14.2 |
+| Deploy | Docker Compose, multi-stage Dockerfile with uv |
 
 ## Recommended Stack
 
-### Core Technologies
+### Core Technologies (v2 additions)
 
-| Technology | Version | Purpose | Why Recommended | Confidence |
-|------------|---------|---------|-----------------|------------|
-| **Python** | 3.12.x | Application runtime | Best fit for batch CSV import, filesystem scanning, and PostgreSQL tooling in one codebase; mature Docker images (`python:3.12-slim-bookworm`); avoids splitting v1 CLI and future API across languages | HIGH |
-| **Typer** | 0.26.7 | v1 CLI (`import`, `scan`, `report`) | Same ecosystem as FastAPI (tiangolo); typed CLI with minimal boilerplate; ideal for Docker one-shot/batch jobs before web UI exists | HIGH |
-| **FastAPI** | 0.138.0 | Future REST API | De facto standard for typed Python APIs; shares Pydantic models with CSV import; async-ready when admin UI arrives; OpenAPI docs free for internal staff tools | HIGH |
-| **SQLAlchemy** | 2.0.51 | ORM + query layer | Production standard with PostgreSQL; 2.x style is current; supports sync (v1 CLI) and async (future API) from same models | HIGH |
-| **psycopg** | 3.3.4 (`psycopg[binary]`) | PostgreSQL driver (sync) | Successor to psycopg2; SQLAlchemy 2 `postgresql+psycopg` dialect; no system libpq required with `[binary]`; right for batch import/scan jobs | HIGH |
-| **Alembic** | 1.18.4 | Schema migrations | Official SQLAlchemy migration tool; version-controlled DDL for student/document tables | HIGH |
-| **Pydantic** | 2.13.4 | CSV row validation, API schemas | Validates extended student fields at import boundary; single model definition for CLI + future API | HIGH |
-| **pydantic-settings** | 2.14.2 | Config from env/Docker | Loads `DATABASE_URL`, `STUDENT_DATA_ROOT`, etc. from Compose env; security patch current as of June 2026 | HIGH |
-| **PostgreSQL** | 17.10 (`postgres:17.10-bookworm`) | Primary datastore | Required by project; PG 17 keeps standard `/var/lib/postgresql/data` volume mount (PG 18 changed PGDATA to `/var/lib/postgresql/18/docker` — unnecessary migration risk for v1) | HIGH |
-| **Docker Compose** | v2 plugin (Compose Spec) | Local + deployment orchestration | Standard for multi-service Postgres + app + future web; bind-mount `data/Student/` read-only into scan service | HIGH |
-| **uv** | 0.11.23 | Dependency/project management | Replaces pip+Poetry+venv; 10–100× faster installs; lockfile for reproducible Docker builds; same Astral ecosystem as Ruff | HIGH |
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| **FastAPI** | 0.138.0 | REST API layer (`/api/v1/*`) | Shares Pydantic v2 with existing CSV schemas; same author ecosystem as Typer; OpenAPI docs for internal staff; **0.138.0 adds native `app.frontend()`** for SPA static serving without Nginx glue |
+| **uvicorn** | 0.49.0 (`[standard]`) | ASGI HTTP server in Docker | Official FastAPI deployment server; `[standard]` adds httptools + uvloop for production throughput; single process is sufficient for school-admin concurrency |
+| **Vite** | 8.1.0 | Frontend build tool | De facto React SPA toolchain (CRA sunset); fast HMR for local dev; outputs static `dist/` consumed by FastAPI |
+| **React** | 19.2.7 | Admin SPA UI | Current stable line; pairs with Vite 8; no SSR needed for internal dashboard |
+| **TypeScript** | 5.9.x | Frontend type safety | Catches API contract drift against OpenAPI-generated or hand-written types |
+| **Tailwind CSS** | 4.x (`@tailwindcss/vite`) | Bento grid styling | CSS Grid utilities (`grid`, `col-span-*`, `row-span-*`) implement enterprise Bento layout without a layout library |
+| **shadcn/ui** | registry (Radix primitives) | Dashboard components | Official Bento grid blocks; Card/Badge/Table match completeness-matrix UX; copy-in components, no runtime dependency lock-in |
 
 ### Supporting Libraries
 
-| Library | Version | Purpose | When to Use | Confidence |
-|---------|---------|---------|-------------|------------|
-| **stdlib `csv`** | (built-in) | Parse student CSV | v1 import — structured rows, no analytics; lighter and clearer than pandas for this domain | HIGH |
-| **pathlib / glob** | (built-in) | Scan `data/Student/` subfolders | v1 file discovery by `{student_number}` naming conventions | HIGH |
-| **asyncpg** | 0.31.0 | Async PostgreSQL driver | Phase 2+ when FastAPI endpoints serve the admin UI; use `postgresql+asyncpg` with `AsyncSession` | HIGH |
-| **httpx** | ≥0.28 | API test client | Future FastAPI integration tests | MEDIUM |
-| **pytest** | ≥8.3 | Test runner | Unit tests for import/scan logic, integration tests against Postgres | HIGH |
-| **Ruff** | 0.15.18 | Lint + format | Single dev tool replacing flake8/black/isort; pairs with uv | HIGH |
+| Library | Version | Purpose | When to Use |
+|---------|---------|---------|-------------|
+| **@vitejs/plugin-react** | 6.0.2 | Vite React/JSX support | Required Vite plugin; Fast Refresh in dev |
+| **react-router-dom** | 7.6.x | SPA client routing | Dashboard routes (`/`, `/students/:id`); works with FastAPI `app.frontend()` SPA fallback |
+| **@tanstack/react-query** | 5.101.1 | Server state / cache | Fetch student list, detail, trigger import/scan; stale-while-revalidate for dashboard tiles |
+| **@tanstack/react-table** | 8.21.3 | Completeness matrix table | Sortable/filterable students × document types (UI-02, UI-03); **stay on v8 stable** — v9 is beta |
+| **httpx** | ≥0.28 | API integration tests | FastAPI `TestClient` is built on Starlette; httpx useful for async test helpers and contract tests |
+| **Starlette CORSMiddleware** | (via FastAPI) | Dev CORS | Only when Vite dev server (`:5173`) talks to uvicorn (`:8000`); **omit in production** (same origin) |
 
-### Future Web Admin UI (post-v1)
+### Python Integration (no new ORM driver)
 
-| Technology | Version | Purpose | Why Recommended | Confidence |
-|------------|---------|---------|-----------------|------------|
-| **Next.js** | ≥16.0.7 | Admin SPA/SSR framework | Current stable generation (supersedes 15); App Router, API route proxy to FastAPI; **minimum 16.0.7** for CVE-2025-66478 (RSC RCE) | MEDIUM |
-| **React** | ≥19.2.1 | UI library | Bundled with Next.js 16; **minimum 19.2.1** for CVE-2025-55182 (RSC RCE) | MEDIUM |
-| **TypeScript** | 5.x | Frontend type safety | Standard for admin dashboards; catches API contract drift | HIGH |
-| **Tailwind CSS** | v4 | Styling | Utility-first; CSS Grid for Bento layouts without extra layout framework | MEDIUM |
-| **shadcn/ui** | latest registry | Component library | Enterprise admin look; official Bento grid blocks; accessible primitives | MEDIUM |
-| **TanStack Table** | v8 | Student/document data tables | Sortable/filterable missing-file reports; standard with shadcn admin templates | MEDIUM |
-
-**Bento grid approach:** Use Tailwind CSS Grid (`grid`, `col-span-*`, `row-span-*`) with shadcn Card components — no dedicated Bento library required for v1 admin dashboard. Defer `react-grid-layout` unless draggable widgets become a requirement.
+| Pattern | Choice | Rationale |
+|---------|--------|-----------|
+| DB sessions | **Sync** `SessionLocal` via `Depends(get_db)` | Existing `CompletenessService`, `StudentImportService`, `DocumentScanService` are sync; avoids asyncpg migration and dual-session bugs |
+| Long operations | `BackgroundTasks` or `run_in_threadpool` | Import/scan triggers (API-03) block on filesystem + DB; run off request thread for POST endpoints that return job status |
+| Response schemas | New modules under `src/spcs/schemas/` | Reuse field names from CSV Pydantic models; map service dataclasses (`CohortRow`, `ChecklistRow`) to API DTOs |
+| Static assets | `app.frontend("/", directory="web/dist", check_dir=False)` | Register **after** `/api` routes; `check_dir=False` because frontend build stage may populate `dist` at image build time |
 
 ### Development Tools
 
 | Tool | Purpose | Notes |
 |------|---------|-------|
-| **uv** | Lock deps, run scripts, pin Python | `uv sync`, `uv run typer`; use in Dockerfile multi-stage build |
-| **Ruff** | Lint/format Python | `ruff check`, `ruff format`; pre-commit hook |
-| **pytest + testcontainers** | Integration tests | Spin real Postgres in CI; optional for v1 if Compose-based test script suffices |
-| **Docker Compose profiles** | Service separation | `db`, `cli` (import/scan), `api` (future), `web` (future) |
+| **Node.js** | Frontend build | 22 LTS in Docker frontend stage; 20+ minimum for Vite 8 |
+| **npm** | Frontend package manager | Lockfile in `web/package-lock.json`; `npm ci` in Docker |
+| **Vitest** | Frontend unit tests | Optional for v2; pairs with Vite |
+| **Playwright** | E2E (optional) | Defer unless UAT requires browser automation |
 
 ## Installation
 
+### Python (add to `pyproject.toml`)
+
 ```bash
-# Bootstrap project (recommended)
-uv init spcs-tsp
-cd spcs-tsp
-uv python pin 3.12
+# API layer — add to [project] dependencies
+uv add "fastapi>=0.138.0" "uvicorn[standard]>=0.49.0"
 
-# Core runtime
-uv add "fastapi>=0.138.0" "typer>=0.26.7" "sqlalchemy>=2.0.51" \
-  "psycopg[binary]>=3.3.4" "alembic>=1.18.4" \
-  "pydantic>=2.13.4" "pydantic-settings>=2.14.2"
-
-# Dev dependencies
-uv add --dev "pytest>=8.3" "ruff>=0.15.18" "httpx>=0.28"
-
-# Future API phase (add when building REST layer)
-uv add "asyncpg>=0.31.0" "uvicorn[standard]>=0.49.0"
-
-# Future web admin (separate package.json in web/)
-# npx create-next-app@latest web --typescript --tailwind --app
+# Dev — API tests
+uv add --dev "httpx>=0.28"
 ```
 
-**Docker Compose service sketch:**
+**Do not add:** `asyncpg`, `python-multipart` (no file upload in v2 scope), `gunicorn` (uvicorn sufficient for single-container internal tool).
+
+### Frontend (new `web/` directory)
+
+```bash
+npm create vite@latest web -- --template react-ts
+cd web
+npm install react@^19.2.7 react-dom@^19.2.7
+npm install react-router-dom@^7.6.0 @tanstack/react-query@^5.101.1 @tanstack/react-table@^8.21.3
+npm install -D vite@^8.1.0 @vitejs/plugin-react@^6.0.2 typescript@^5.9 tailwindcss@^4 @tailwindcss/vite@^4
+npx shadcn@latest init
+```
+
+### Docker HTTP serving pattern
+
+**Multi-stage Dockerfile (add frontend stage + copy dist):**
+
+```dockerfile
+# Stage: web
+FROM node:22-bookworm-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+# Stage: builder (existing) — after COPY . .
+COPY --from=web /web/dist /app/web/dist
+```
+
+**Entrypoint change** (`scripts/entrypoint.sh`):
+
+```bash
+uv run python -m spcs.bootstrap || exit 1
+exec uv run uvicorn spcs.api.main:app --host 0.0.0.0 --port 8000
+```
+
+**Compose change** (`docker-compose.yml`):
 
 ```yaml
-services:
-  db:
-    image: postgres:17.10-bookworm
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    environment:
-      POSTGRES_DB: spcs
-      POSTGRES_USER: spcs
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-
-  app:
-    build: .
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - ./data/Student:/data/Student:ro
-    environment:
-      DATABASE_URL: postgresql+psycopg://spcs:${POSTGRES_PASSWORD}@db:5432/spcs
-      STUDENT_DATA_ROOT: /data/Student
-    command: ["uv", "run", "spcs", "scan"]  # or import, report
+app:
+  ports:
+    - "${APP_PORT:-8000}:8000"
+  # volumes unchanged — DATA_ROOT ro mount stays
 ```
+
+**FastAPI app skeleton** (`src/spcs/api/main.py`):
+
+```python
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from spcs.api.routes import router as api_router
+
+app = FastAPI(title="SPCS Transcript API", version="2.0.0")
+app.include_router(api_router, prefix="/api/v1")
+
+if settings.cors_origins:  # dev only
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, ...)
+
+app.frontend("/", directory="web/dist", check_dir=False)
+```
+
+**Local dev (two processes):**
+
+```json
+// web/vite.config.ts — proxy API during HMR
+server: { proxy: { "/api": "http://127.0.0.1:8000" } }
+```
+
+CLI remains available: `docker compose exec app uv run spcs report roster` (container runs uvicorn, exec opens second shell).
 
 ## Alternatives Considered
 
 | Recommended | Alternative | When to Use Alternative |
 |-------------|-------------|-------------------------|
-| Python + FastAPI + Typer | **Node.js + NestJS + Prisma** | Team is exclusively TypeScript and rejects Python; accept weaker batch CSV/filesystem ergonomics |
-| Python + FastAPI + Typer | **Django + Django REST Framework** | Need built-in admin CRUD immediately; heavier than needed for v1 scan/link module |
-| psycopg 3 (sync) | **asyncpg only from day one** | If skipping CLI phase and building API-first; adds async complexity to simple batch jobs |
-| stdlib csv + Pydantic | **pandas** | CSV has messy encoding, inconsistent columns, or requires data cleaning/transforms before load |
-| PostgreSQL 17 | **PostgreSQL 18** | Greenfield with ops comfortable migrating volume mounts to `/var/lib/postgresql`; need PG 18 features |
-| uv | **Poetry** | Existing org standard on Poetry; otherwise uv is faster and simpler |
-| Next.js 16 + shadcn | **Vite + React SPA** | Simpler static admin with no SSR; lose Next.js ecosystem integrations |
-| SQLAlchemy 2 | **Raw SQL / psycopg only** | Never — schema will evolve; migrations are non-negotiable |
+| Vite + React SPA served by FastAPI | **Next.js 16** | Need SSR, edge middleware, or separate frontend team owning Node runtime in production |
+| Sync SQLAlchemy in API | **asyncpg + AsyncSession** | API latency becomes bottleneck at high concurrency; willing to rewrite service layer |
+| Single container (uvicorn + static) | **Nginx sidecar** | Multiple replicas, TLS termination, or CDN for static assets at scale |
+| `app.frontend()` | **Manual `StaticFiles` + catch-all route** | Pre-0.138 FastAPI; more boilerplate, easier to mis-order routes |
+| TanStack Table v8 | **TanStack Table v9 beta** | Willing to accept beta API churn for tree-shaking wins — not recommended for v2 ship |
+| BackgroundTasks for import/scan | **Celery + Redis** | Long-running queued jobs, horizontal workers — overkill for school batch sizes |
+| uvicorn single worker | **gunicorn + uvicorn workers** | >100 concurrent admin users — unlikely for SPCS |
 
 ## What NOT to Use
 
 | Avoid | Why | Use Instead |
 |-------|-----|-------------|
-| **psycopg2 / psycopg2-binary** | Legacy driver; SQLAlchemy and Django steer new projects to psycopg 3 | `psycopg[binary]>=3.3.4` |
-| **Pydantic v1** | EOL patterns; incompatible with current FastAPI | Pydantic 2.13.x |
-| **pandas (v1 default)** | Heavy dependency (~50MB+) for straightforward rectangular CSV import; adds memory overhead in Docker | stdlib `csv` + Pydantic models |
-| **MongoDB / document DB** | Relational student records, join-heavy missing-file queries, and CSV import map naturally to SQL | PostgreSQL (required) |
-| **Celery / Redis queue (v1)** | No background job requirement; batch scan-on-demand is sufficient | Typer CLI invoked via Compose or cron |
-| **filesystem watchers (watchdog)** | Explicitly out of scope; batch scan is simpler and predictable for school IT | On-demand `scan` command |
-| **Elasticsearch** | No full-text search requirement; filename conventions drive discovery | PostgreSQL + filepath columns |
-| **Flask** | Less structure for typed API evolution; FastAPI is strictly better for this roadmap | FastAPI |
-| **PostgreSQL 18 (for now)** | Official image changed default PGDATA to versioned path (`/var/lib/postgresql/18/docker`); breaks tutorials and existing Compose patterns | `postgres:17-bookworm` until deliberate upgrade |
-| **Alpine-based Python/Postgres images (v1)** | musl compatibility issues with psycopg binary wheels; slim Debian is safer | `*-slim-bookworm` / `*-bookworm` |
-| **typer-cli package** | Deprecated; functionality merged into `typer` | `typer>=0.26.7` only |
-| **Custom REST framework** | No justification for greenfield internal tool | FastAPI |
+| **Next.js for v2** | Milestone specifies React SPA; adds Node production runtime, RSC CVE surface, and split deploy complexity | Vite build → FastAPI `app.frontend()` |
+| **asyncpg (v2)** | Forces async rewrite of 1,465 LOC services/tests; dual sync/async session risk | Sync `SessionLocal` + thread pool for blocking work |
+| **Separate `web` Compose service in production** | Extra container, CORS, and networking for no benefit at this scale | Build `web/dist` into app image |
+| **Nginx / Traefik (v2)** | Internal tool, single school, low traffic; adds ops burden | uvicorn on port 8000 |
+| **Flask / Django REST** | Greenfield API on existing FastAPI/Typer/Pydantic stack | FastAPI |
+| **Create React App** | Officially deprecated Feb 2025 | Vite |
+| **Dedicated Bento layout library** | Tailwind Grid + shadcn Card covers UI-01 without dependency | CSS Grid utilities |
+| **react-grid-layout** | Draggable widgets not in requirements | Static Bento grid |
+| **Celery / Redis / RabbitMQ** | No background queue requirement; scan-on-demand | `BackgroundTasks` or sync POST |
+| **python-multipart** | File upload explicitly out of scope (API triggers server-side paths) | JSON request bodies |
+| **Elasticsearch / watchers** | Out of scope since v1 | Existing scan service |
+| **GraphQL (Strawberry/Ariadne)** | REST requirements API-01–03; OpenAPI sufficient | FastAPI REST |
+| **Separate auth framework (Auth0, etc.)** | Internal staff tool on school network; defer until requirement exists | Optional simple API key via settings |
 
 ## Stack Patterns by Variant
 
-**If v1 is CLI-only (current scope):**
-- Single Python package with Typer entry point (`spcs import`, `spcs scan`, `spcs report`)
-- Sync SQLAlchemy + `postgresql+psycopg` — no event loop, straightforward batch transactions
-- Docker Compose: `db` + `app` (one-shot or manual `docker compose run app spcs scan`)
-- Because batch import/scan is I/O-bound on filesystem + DB, sync code is simpler and equally fast
+**Production (Docker Compose — target v2):**
+- One `app` container: bootstrap → uvicorn → serves `/api/v1/*` + static SPA at `/`
+- PostgreSQL unchanged; `DATA_ROOT` ro mount unchanged
+- Because path operations register before `app.frontend()`, API routes never collide with SPA assets
 
-**If adding REST API (phase 2):**
-- Add FastAPI service in same repo (`src/api/`) sharing SQLAlchemy models and Pydantic schemas
-- Add `asyncpg` + `AsyncSession` for API handlers; keep sync path for CLI or unify on async with `asyncio.run()` in Typer
-- Add `uvicorn[standard]` as ASGI server behind Compose
-- Because admin UI needs concurrent reads while scans may run, separate API process from batch CLI
+**Development (host or devcontainer):**
+- Terminal 1: `uv run uvicorn spcs.api.main:app --reload --port 8000`
+- Terminal 2: `cd web && npm run dev` (Vite proxies `/api`)
+- Because HMR requires Vite dev server, do not rely on `app.frontend()` locally until `npm run build` preview
 
-**If building enterprise Bento admin UI (phase 3):**
-- Next.js 16 app in `web/` consuming FastAPI OpenAPI spec
-- CSS Grid Bento dashboard: student overview tiles, missing-document heatmap, category counts
-- shadcn/ui Card + Badge for document status per category (Picture, Academic, ECA, Reference, Testimonial, Transcript)
-- Because internal staff tool on Windows + Docker, serve web via Compose profile; no CDN required
+**CLI coexistence (ENH-01 + OPS-01):**
+- Typer CLI entry point unchanged (`spcs = spcs.cli:app`)
+- New subcommand chains `import` then `scan` — no new dependencies
+- `docker compose exec app uv run spcs …` works alongside running uvicorn
 
-**If CSV sources are messy (encoding, extra columns, Excel exports):**
-- Add `pandas>=2.2` as optional import path with `--engine pandas` flag
-- Add `openpyxl` only if `.xlsx` sources appear
-- Because school exports may come from Excel, plan for this in import phase not v1 core
+**API integration with existing services:**
+
+```
+HTTP Request
+  → FastAPI route (src/spcs/api/routes/)
+  → Depends(get_db) → SessionLocal
+  → CompletenessService / StudentImportService / DocumentScanService
+  → Pydantic response model
+```
+
+Reuse `completeness_status` view SQL via `CompletenessService` — do not duplicate query logic in routes.
 
 ## Version Compatibility
 
 | Package A | Compatible With | Notes |
 |-----------|-----------------|-------|
-| Python 3.12.x | FastAPI 0.138, Typer 0.26, SQLAlchemy 2.0.51 | All require Python ≥3.10; pin 3.12 for stability |
-| FastAPI 0.138 | Pydantic 2.13.x | FastAPI 0.100+ requires Pydantic v2 |
-| SQLAlchemy 2.0.51 | Alembic 1.18.4, psycopg 3.3.4 | Alembic requires SQLAlchemy ≥1.4; use 2.x style `mapped_column` |
-| psycopg 3.3.4 | PostgreSQL 17.10 | Supports PG 10–18; driver verified against PG 17 |
-| asyncpg 0.31.0 | PostgreSQL 17.10 | Add in API phase; do not mix sync/async sessions in same request |
-| pydantic-settings 2.14.2 | Pydantic 2.13.x | Must stay on same major; ≥2.14.2 for secrets symlink security fix |
-| Next.js ≥16.0.7 | React ≥19.2.1, Tailwind v4 | Match versions from create-next-app template; patch floor for RSC CVEs (Dec 2025) |
-| uvicorn 0.49.0 | FastAPI 0.138, Python ≥3.10 | ASGI server for API phase; use `[standard]` extra for httptools + uvloop |
-| uv 0.11.x | Ruff 0.15.x | Both Astral; use `uv add --dev ruff` |
+| FastAPI 0.138.0 | Pydantic 2.13.4 (installed) | Already in pyproject.toml; no upgrade needed |
+| FastAPI 0.138.0 | Python 3.12 | Requires Python ≥3.10 |
+| uvicorn 0.49.0 | FastAPI 0.138.0 | ASGI 3 spec |
+| Vite 8.1.0 | Node 20+ / 22 LTS | Vite 8 requires modern Node |
+| React 19.2.7 | @vitejs/plugin-react 6.0.2 | Plugin declares peer `vite ^8.0.0` |
+| @tanstack/react-query 5.101.1 | React 18+ / 19 | v5 stable line |
+| @tanstack/react-table 8.21.3 | React 18+ / 19 | Do not adopt v9 beta for v2 ship |
+| SQLAlchemy 2.0.51 (sync) | FastAPI sync routes | No URL scheme change; keep `postgresql+psycopg://` |
+| PostgreSQL 17-bookworm | psycopg 3.3.4 | Unchanged from v1 |
 
-**SQLAlchemy connection URLs:**
-
-| Context | URL scheme | Example |
-|---------|------------|---------|
-| v1 CLI (sync) | `postgresql+psycopg://` | `postgresql+psycopg://spcs:pass@db:5432/spcs` |
-| API (async) | `postgresql+asyncpg://` | `postgresql+asyncpg://spcs:pass@db:5432/spcs` |
-
-## Architecture Alignment
-
-```
-┌─────────────────────────────────────────────────────────┐
-│  Docker Compose                                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │  postgres:17 │  │  app (Python)│  │  web (future)│  │
-│  │  bookworm    │◄─┤  Typer CLI   │  │  Next.js 16  │  │
-│  │              │  │  FastAPI     │◄─┤  shadcn/ui   │  │
-│  └──────────────┘  └──────┬───────┘  └──────────────┘  │
-│                           │ ro mount                    │
-│                    ┌──────▼───────┐                     │
-│                    │ data/Student/│                     │
-│                    │ Picture/     │                     │
-│                    │ Academic/... │                     │
-│                    └──────────────┘                     │
-└─────────────────────────────────────────────────────────┘
-```
-
-**Recommended repo layout:**
+## Repo Layout (v2 delta)
 
 ```
 spcs-tsp/
-├── pyproject.toml          # uv-managed
-├── alembic/                # migrations
+├── pyproject.toml              # + fastapi, uvicorn
+├── Dockerfile                  # + node web stage, COPY web/dist
+├── docker-compose.yml          # + ports 8000
+├── scripts/entrypoint.sh       # uvicorn instead of tail -f /dev/null
 ├── src/spcs/
-│   ├── models/             # SQLAlchemy
-│   ├── schemas/            # Pydantic (CSV + API)
-│   ├── import/             # CSV loader
-│   ├── scan/               # filesystem linker
-│   ├── cli.py              # Typer app
-│   └── api/                # FastAPI (stub → full)
-├── docker-compose.yml
-├── Dockerfile
-├── data/Student/           # volume mount (existing)
-└── web/                    # Next.js (future)
+│   ├── api/
+│   │   ├── main.py             # FastAPI app + app.frontend()
+│   │   ├── deps.py             # get_db, settings
+│   │   └── routes/             # students, operations
+│   ├── schemas/                # + api response models
+│   ├── services/               # unchanged — consumed by API
+│   └── cli.py                  # + import-and-scan (ENH-01)
+└── web/                        # NEW — Vite React SPA
+    ├── package.json
+    ├── vite.config.ts
+    ├── src/
+    └── dist/                   # build output → copied into Docker image
 ```
 
 ## Sources
 
 | Source | Verified | Confidence |
 |--------|----------|------------|
-| [PyPI: fastapi 0.138.0](https://pypi.org/project/fastapi/) | Version, Python ≥3.10 | HIGH |
-| [PyPI: typer 0.26.7](https://pypi.org/project/typer/) | Version; typer-cli deprecated | HIGH |
-| [PyPI: sqlalchemy 2.0.51](https://github.com/sqlalchemy/sqlalchemy/releases/tag/rel_2_0_51) | Latest 2.0.x release | HIGH |
-| [PyPI: psycopg 3.3.4](https://pypi.org/project/psycopg/) | Successor to psycopg2 | HIGH |
-| [PyPI: asyncpg 0.31.0](https://pypi.org/project/asyncpg/) | Async PG driver | HIGH |
-| [PyPI: pydantic 2.13.4](https://pypi.org/project/pydantic/) | Production/stable | HIGH |
-| [PyPI: pydantic-settings 2.14.2](https://pypi.org/project/pydantic-settings/) | Security patch release | HIGH |
-| [Alembic 1.18.4 docs](https://alembic.sqlalchemy.org/) | Current docs version | HIGH |
-| [Docker Hub: postgres:17-bookworm](https://hub.docker.com/_/postgres/tags?name=17) | PG 17.10 tags | HIGH |
-| [Docker Hub: python:3.12-slim-bookworm](https://hub.docker.com/_/python/tags?name=3.12-slim-bookworm) | Base image | HIGH |
-| [Docker Hub PG 18 PGDATA change](https://hub.docker.com/_/postgres) | Volume mount warning | HIGH |
-| [uv 0.11.23 docs](https://docs.astral.sh/uv/getting-started/installation/) | Install/current version | HIGH |
-| [PyPI: ruff 0.15.18](https://pypi.org/project/ruff/) | Dev tooling | HIGH |
-| [Next.js 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16) | Current frontend generation | MEDIUM |
+| [PyPI: fastapi 0.138.0](https://pypi.org/project/fastapi/) | Version, `app.frontend()` in 0.138 release | HIGH |
+| [FastAPI Frontend tutorial](https://fastapi.tiangolo.com/tutorial/frontend/) | SPA fallback, `check_dir=False`, route precedence | HIGH |
 | [PyPI: uvicorn 0.49.0](https://pypi.org/project/uvicorn/) | ASGI server version | HIGH |
-| [React RSC CVE advisory](https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components) | Minimum React/Next patch levels | HIGH |
-| [shadcn Bento grid blocks](https://www.shadcn.io/blocks/hero-bento-grid) | Bento layout pattern | MEDIUM |
+| [GitHub: vite v8.1.0](https://github.com/vitejs/vite/releases/tag/v8.1.0) | Vite current release | HIGH |
+| [npm: @vitejs/plugin-react 6.0.2](https://www.npmjs.com/package/@vitejs/plugin-react) | Vite 8 peer dependency | HIGH |
+| [TanStack Query 5.101.1 release](https://github.com/TanStack/query/releases/tag/release-2026-06-23-1001) | react-query version | HIGH |
+| [npm: @tanstack/react-table 8.21.3](https://www.npmjs.com/package/@tanstack/react-table) | Stable table version | HIGH |
+| Existing codebase: `src/spcs/db/session.py`, `services/completeness.py` | Sync session pattern | HIGH |
+| [shadcn Bento grid blocks](https://ui.shadcn.com/blocks) | Bento layout reference | MEDIUM |
 
 ---
-*Stack research for: SPCS Student Transcript System — Docker-based import, file linking, and future admin UI*
-*Researched: 2026-06-21*
+*Stack research for: SPCS v2.0 Web Admin & API milestone*
+*Researched: 2026-06-23*
