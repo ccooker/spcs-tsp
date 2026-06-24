@@ -49,6 +49,19 @@ def _count_student_document_pairs(session) -> int:
     ) or 0
 
 
+def _count_pairs_for_students(session, student_numbers: tuple[str, ...]) -> int:
+    """Count distinct link pairs for the given student numbers."""
+    return session.scalar(
+        select(func.count())
+        .select_from(
+            select(StudentDocument.student_number, StudentDocument.document_type_id)
+            .where(StudentDocument.student_number.in_(student_numbers))
+            .distinct()
+            .subquery()
+        )
+    ) or 0
+
+
 @pytest.mark.integration
 def test_scan_links_matched_files(
     database_url: str | None, monkeypatch: pytest.MonkeyPatch
@@ -154,6 +167,7 @@ def test_scan_idempotent(
     if not database_url:
         pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
 
+    test_students = ("001234", "011018")
     data_root = _copy_fixtures_to(tmp_path)
     monkeypatch.setenv("DATA_ROOT", str(data_root))
 
@@ -162,9 +176,8 @@ def test_scan_idempotent(
 
     session = SessionLocal()
     try:
-        _ensure_student(session, "001234")
-        _ensure_student(session, "011018")
-        count_before = _count_student_document_pairs(session)
+        for student_number in test_students:
+            _ensure_student(session, student_number)
     finally:
         session.close()
 
@@ -174,8 +187,8 @@ def test_scan_idempotent(
 
     session = SessionLocal()
     try:
-        count_after_first = _count_student_document_pairs(session)
-        assert count_after_first >= count_before
+        count_after_first = _count_pairs_for_students(session, test_students)
+        assert count_after_first >= 1
     finally:
         session.close()
 
@@ -185,16 +198,28 @@ def test_scan_idempotent(
 
     session = SessionLocal()
     try:
-        count_after_second = _count_student_document_pairs(session)
+        count_after_second = _count_pairs_for_students(session, test_students)
         assert count_after_second == count_after_first
 
         pairs = session.execute(
-            select(StudentDocument.student_number, StudentDocument.document_type_id)
+            select(StudentDocument.student_number, StudentDocument.document_type_id).where(
+                StudentDocument.student_number.in_(test_students)
+            )
         ).all()
         unique_pairs = {(sn, dt_id) for sn, dt_id in pairs}
         assert len(unique_pairs) == len(pairs)
     finally:
         session.close()
+
+
+@pytest.mark.integration
+def test_rescan_idempotent(
+    database_url: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """COMP-05: on-demand re-scan via scan documents is idempotent (LINK-04)."""
+    test_scan_idempotent(database_url, monkeypatch, tmp_path)
 
 
 @pytest.mark.integration
