@@ -25,6 +25,19 @@ services:
       DATA_ROOT: /data/Student
     volumes:
       - ./data/Student:/data/Student:ro
+      - ./data/templates:/app/data/templates:ro
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://localhost:8000/api/v1/health'')" || exit 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     entrypoint: ["/app/scripts/entrypoint.sh"]
     restart: unless-stopped
 
