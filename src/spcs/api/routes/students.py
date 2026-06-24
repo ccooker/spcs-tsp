@@ -39,4 +39,6 @@ def get_student(student_number: str) -> StudentDetailResponse:
         header, checklist = CompletenessService().get_checklist(student_number)
     except StudentNotFoundError:
         raise HTTPException(status_code=404, detail="Student not found") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return StudentDetailResponse.from_service(header, checklist)
