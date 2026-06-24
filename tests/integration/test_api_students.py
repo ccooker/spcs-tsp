@@ -250,6 +250,6 @@ def test_student_not_found(database_url: str | None) -> None:
     if not database_url:
         pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
 
-    response = client.get("/api/v1/students/009999999")
+    response = client.get("/api/v1/students/009999")
     assert response.status_code == 404
     assert response.json()["detail"] == "Student not found"
