@@ -8,7 +8,11 @@ from pathlib import Path
 
 from spcs.db.session import SessionLocal
 from spcs.models.scan_runs import ScanRun
-from spcs.services.document_scan import DocumentScanService, ScanResult
+from spcs.services.document_scan import (
+    DocumentScanService,
+    ScanResult,
+    _mark_scan_run_failed,
+)
 from spcs.services.mount_validator import MountValidationError
 from spcs.services.student_import import ImportResult, StudentImportService
 
@@ -86,6 +90,8 @@ class ImportScanWorkflow:
         try:
             scan_result = self._scan.execute_scan(scan_run_id)
         except MountValidationError as exc:
+            if scan_run_id is not None:
+                _mark_scan_run_failed(scan_run_id)
             return ImportScanResult(import_result=import_result, scan_error=str(exc))
 
         return ImportScanResult(import_result=import_result, scan_result=scan_result)

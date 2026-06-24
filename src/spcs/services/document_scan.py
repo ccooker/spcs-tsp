@@ -99,7 +99,12 @@ class DocumentScanService:
             scan_run = session.get(ScanRun, run_id)
             if scan_run is None:
                 raise ValueError(f"scan run {run_id} not found")
-            return self._execute_scan(session, scan_run)
+            try:
+                return self._execute_scan(session, scan_run)
+            except Exception:
+                session.rollback()
+                _mark_scan_run_failed(run_id)
+                raise
         finally:
             session.close()
 
@@ -282,6 +287,19 @@ class DocumentScanService:
             links_cleared=links_cleared,
             links_updated=links_updated,
         )
+
+
+def _mark_scan_run_failed(scan_run_id: int) -> None:
+    """Mark pre-allocated scan run as failed when execution aborts (D-08)."""
+    session = SessionLocal()
+    try:
+        scan_run = session.get(ScanRun, scan_run_id)
+        if scan_run is not None and scan_run.status == "running":
+            scan_run.status = "failed"
+            scan_run.completed_at = datetime.now(UTC)
+            session.commit()
+    finally:
+        session.close()
 
 
 def _log_scan_event(event_type: str, details: dict) -> None:
