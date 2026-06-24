@@ -24,25 +24,23 @@ Phase 1 has **no HTTP server**. All admin work uses `docker compose exec app` (s
 
 ## Admin workflow (OPS-01)
 
-Run the full import → scan → report sequence inside the Docker app container. Completeness reports reflect the database link state from the **last scan** — run `spcs scan documents` after adding or changing files on disk, then run report commands.
+Run admin commands inside the Docker app container. **Recommended refresh** uses `spcs import-and-scan` to import the roster and scan all six document folders in one step. Completeness reports reflect the database link state from the **last scan** — to re-scan after files change on disk without re-importing the CSV, use `spcs scan documents` in the [Advanced / step-by-step](#advanced--step-by-step) section below.
 
 ```bash
 docker compose up --build -d
 ```
 
-**1. Import students** from a CSV file (example path under the mounted templates directory):
+### Recommended refresh
+
+Import the student roster from CSV and scan all six document folders in one command:
 
 ```bash
-docker compose exec app uv run spcs import students /app/data/templates/students.csv
+docker compose exec app uv run spcs import-and-scan /app/data/templates/students.csv
 ```
 
-**2. Scan documents** to refresh file links from the read-only `data/Student/` mount. This is the on-demand re-scan command — there is no separate `rescan` alias:
+### Review completeness
 
-```bash
-docker compose exec app uv run spcs scan documents
-```
-
-**3. Report completeness** — cohort roster (all students, sorted by score ascending, most incomplete first) and per-student checklist:
+After refresh, use report commands to inspect cohort and per-student completeness:
 
 ```bash
 docker compose exec app uv run spcs report roster
