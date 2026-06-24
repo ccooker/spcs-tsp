@@ -68,7 +68,7 @@ Each task was committed atomically:
 2. **Task 2: README Admin workflow section (OPS-01, D-19, D-20)** - `6a1bca5` (docs)
 3. **Task 3: Phase 4 completion gate — COMP-05 rescan test and full suite** - `734ef41` (fix)
 
-**Plan metadata:** pending (docs commit follows)
+**Plan metadata:** `c25879b` (docs)
 
 ## Files Created/Modified
 

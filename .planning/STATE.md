@@ -6,7 +6,7 @@ current_phase: 04
 current_phase_name: completeness-operations
 status: verifying
 stopped_at: Phase 4 context gathered
-last_updated: "2026-06-24T00:11:35.096Z"
+last_updated: "2026-06-24T00:12:15.956Z"
 last_activity: 2026-06-23
 last_activity_desc: Phase 04 execution started
 progress:
@@ -63,6 +63,7 @@ Progress: [██████████] 100%
 | Phase 03-file-discovery-linking P03 | 45min | 3 tasks | 4 files |
 | Phase 04-completeness-operations P01 | 25min | 3 tasks | 5 files |
 | Phase 04-completeness-operations P02 | 30min | 3 tasks | 4 files |
+| Phase 04-completeness-operations P03 | 25min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,8 @@ Recent decisions affecting current work:
 - [Phase ?]: CLI shows six aggregate metrics; no orphan path listing per D-09
 - [Phase ?]: Used report roster subcommand name per D-09 (all students shown)
 - [Phase ?]: CAST filter params to VARCHAR for psycopg NULL-safe optional SQL filters
+- [Phase 04]: Added test_rescan_idempotent alias mapping COMP-05 to test_scan_idempotent
+- [Phase 04]: README Admin workflow documents import-scan-report order per D-19/D-20
 
 ### Pending Todos
 
