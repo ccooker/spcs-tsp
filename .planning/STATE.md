@@ -3,62 +3,57 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Web Admin & API
 status: planning
-last_updated: "2026-06-24T01:07:59.585Z"
-last_activity: 2026-06-24
+last_updated: "2026-06-23"
+last_activity: 2026-06-23
 progress:
-  total_phases: 0
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_phases: 8
+  completed_phases: 4
+  total_plans: 13
+  completed_plans: 13
+  percent: 50
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-06-24)
+See: .planning/PROJECT.md (updated 2026-06-23)
 
 **Core value:** Administrators can import a batch of students and immediately see which document files exist and which are missing — without manually checking six folders per student.
-**Current focus:** Planning next milestone (`/gsd-new-milestone`)
+**Current focus:** Phase 5 — Import-Scan Workflow
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-06-24 — Milestone v2.0 started
+Phase: 5 of 8 (Import-Scan Workflow)
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-06-23 — v2.0 roadmap created (Phases 5–8)
+
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 9
-- Average duration: —
-- Total execution time: 0 hours
+- Total plans completed: 13 (v1.0)
+- Average duration: ~30 min
+- Total execution time: ~6.5 hours (v1.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| — | — | — | — |
-| 02 | 3 | - | - |
-| 03 | 3 | - | - |
-| 4 | 3 | - | - |
+| 1 | 4 | 4 | — |
+| 2 | 3 | 3 | ~25 min |
+| 3 | 3 | 3 | ~40 min |
+| 4 | 3 | 3 | ~27 min |
 
 **Recent Trend:**
 
-- Last 5 plans: —
-- Trend: —
+- Last 5 plans: P02 (28m), P02 (35m), P03 (45m), P01 (25m), P02 (30m)
+- Trend: Stable
 
 *Updated after each plan completion*
-| Phase 02-student-import P02 | 22min | 3 tasks | 10 files |
-| Phase 02-student-import P03 | 28min | 3 tasks | 5 files |
-| Phase 03-file-discovery-linking P02 | 35min | 3 tasks | 7 files |
-| Phase 03-file-discovery-linking P03 | 45min | 3 tasks | 4 files |
-| Phase 04-completeness-operations P01 | 25min | 3 tasks | 5 files |
-| Phase 04-completeness-operations P02 | 30min | 3 tasks | 4 files |
-| Phase 04-completeness-operations P03 | 25min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -67,21 +62,10 @@ Last activity: 2026-06-24 — Milestone v2.0 started
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- Roadmap: 4-phase MVP — Foundation → Import → File Linking → Completeness (import before scan per dependencies)
-- Stack (research): Python 3.12 + Typer CLI, SQLAlchemy + Alembic, PostgreSQL 17, Docker Compose
-- [Phase ?]: Duplicate detection quarantines all conflicting rows per D-13 before any production upsert
-- [Phase ?]: Header mismatch exposes expected vs actual headers in CLI per D-16
-- [Phase 02]: COALESCE upsert preserves existing optional fields when CSV cells are blank per D-14
-- [Phase 02]: Import audit events use fresh SessionLocal after transaction commit per Pitfall 6
-- [Phase 03]: ScanResult holds links_cleared/links_updated placeholders; scan_runs columns unchanged
-- [Phase 03]: Duplicate skips use scan.duplicate_skipped audit events post-commit per D-02
-- [Phase ?]: files_linked on scan_run reflects total active link rows after reconciliation
-- [Phase ?]: Stale delete uses resolve_document_path existence check only (D-04)
-- [Phase ?]: CLI shows six aggregate metrics; no orphan path listing per D-09
-- [Phase ?]: Used report roster subcommand name per D-09 (all students shown)
-- [Phase ?]: CAST filter params to VARCHAR for psycopg NULL-safe optional SQL filters
-- [Phase 04]: Added test_rescan_idempotent alias mapping COMP-05 to test_scan_idempotent
-- [Phase 04]: README Admin workflow documents import-scan-report order per D-19/D-20
+- v2.0 stack: FastAPI REST API + React SPA (Bento grid), not Next.js
+- Build order: ENH-01 early → API (INFR-05, API-01–03) → UI scaffold (INFR-06, UI-01) → UI features (UI-02–04)
+- Phase numbering continues from v1.0 (starts at Phase 5)
+- RBAC/auth deferred — internal staff tool on trusted network
 
 ### Pending Todos
 
@@ -93,25 +77,18 @@ None yet.
 
 ## Deferred Items
 
-Items acknowledged and deferred at milestone close on 2026-06-24:
+Items acknowledged and carried forward:
 
 | Category | Item | Status | Deferred At |
 |----------|------|--------|-------------|
-| UAT | Phase 01 manual UAT (7 pending scenarios in 01-UAT.md) | v1.1+ | 2026-06-24 |
-
-Items acknowledged and carried forward from previous milestone close:
-
-| Category | Item | Status | Deferred At |
-|----------|------|--------|-------------|
-| API | REST endpoints (API-01–03) | v2 | 2026-06-21 |
-| Web UI | Bento dashboard (UI-01–04) | v2 | 2026-06-21 |
+| UAT | Phase 01 manual UAT (7 pending scenarios) | v1.1+ | 2026-06-24 |
+| Enhancements | ENH-02 near-match diagnostics | post-v2.0 | 2026-06-23 |
+| Enhancements | ENH-03 per-student doc exceptions | post-v2.0 | 2026-06-23 |
+| Enhancements | ENH-04 RBAC | post-v2.0 | 2026-06-23 |
+| Enhancements | ENH-05 scheduled scan | post-v2.0 | 2026-06-23 |
 
 ## Session Continuity
 
-Last session: 2026-06-24T00:11:35.091Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-completeness-operations/04-CONTEXT.md
-
-## Operator Next Steps
-
-- Start the next milestone with /gsd-new-milestone
+Last session: 2026-06-23
+Stopped at: v2.0 roadmap created — ready for `/gsd-plan-phase 5`
+Resume file: None
