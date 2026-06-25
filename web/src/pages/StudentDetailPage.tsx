@@ -16,7 +16,13 @@ function LoadingSkeleton() {
   )
 }
 
-function NotFoundLayout({ studentNumber }: { studentNumber: string }) {
+function NotFoundLayout({
+  studentNumber,
+  backSearch = "",
+}: {
+  studentNumber: string
+  backSearch?: string
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <div className="space-y-4">
@@ -28,7 +34,9 @@ function NotFoundLayout({ studentNumber }: { studentNumber: string }) {
           roster.
         </p>
         <Button variant="outline" asChild>
-          <Link to="/students">Back to Students</Link>
+          <Link to={{ pathname: "/students", search: backSearch }}>
+            Back to Students
+          </Link>
         </Button>
       </div>
     </div>
@@ -50,7 +58,12 @@ export function StudentDetailPage() {
 
   if (isError) {
     if (error instanceof StudentNotFoundError) {
-      return <NotFoundLayout studentNumber={error.studentNumber} />
+      return (
+        <NotFoundLayout
+          studentNumber={error.studentNumber}
+          backSearch={location.search}
+        />
+      )
     }
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
