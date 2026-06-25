@@ -129,7 +129,7 @@ Plans:
   3. Admin can drill into per-student document detail from the matrix or search results
   4. Admin can export the current completeness report as a CSV file from the dashboard
 
-**Plans**: 4/5 plans complete (1 gap-closure pending)
+**Plans**: 5/5 plans complete
 
 Plans:
 **Wave 1**
@@ -150,7 +150,7 @@ Plans:
 
 **Wave 5** *(gap closure — blocked on 08-02, 08-04)*
 
-- [ ] 08-05-PLAN.md — Fix debounce clear race (CR-01), export stale search (WR-01), 404 back link filter preservation (WR-02)
+- [x] 08-05-PLAN.md — Fix debounce clear race (CR-01), export stale search (WR-01), 404 back link filter preservation (WR-02)
 
 **UI hint**: yes
 
@@ -168,4 +168,4 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
 | 7. Admin Dashboard Shell | v2.0 | 4/4 | Complete    | 2026-06-25 |
-| 8. Dashboard Features | v2.0 | 4/4 | Complete   | 2026-06-25 |
+| 8. Dashboard Features | v2.0 | 5/5 | Complete   | 2026-06-25 |
