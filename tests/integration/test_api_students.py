@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import re
 
 import pytest
@@ -253,3 +255,300 @@ def test_student_not_found(database_url: str | None) -> None:
     response = client.get("/api/v1/students/009999")
     assert response.status_code == 404
     assert response.json()["detail"] == "Student not found"
+
+
+DOC_KEYS = ("picture", "academic", "eca", "reference", "testimonial", "transcript")
+
+
+@pytest.mark.integration
+def test_roster_q_filter(database_url: str | None) -> None:
+    """Roster q param filters by partial student_number and partial full_name."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+
+    sn_a = "009930"
+    sn_b = "009931"
+
+    session = SessionLocal()
+    try:
+        _ensure_student(session, sn_a, class_name="API-Q-A", year="2026")
+        _ensure_student(session, sn_b, class_name="API-Q-B", year="2026")
+        student_a = session.get(Student, sn_a)
+        assert student_a is not None
+        student_a.full_name = "UniqueAlpha Searchable"
+        session.commit()
+    finally:
+        session.close()
+
+    by_number = client.get("/api/v1/students", params={"q": "9930", "limit": 200})
+    assert by_number.status_code == 200
+    numbers = {item["student_number"] for item in by_number.json()["items"]}
+    assert sn_a in numbers
+    assert sn_b not in numbers
+
+    by_name = client.get("/api/v1/students", params={"q": "UniqueAlpha", "limit": 200})
+    assert by_name.status_code == 200
+    numbers = {item["student_number"] for item in by_name.json()["items"]}
+    assert sn_a in numbers
+    assert sn_b not in numbers
+
+
+@pytest.mark.integration
+def test_roster_status_filter(database_url: str | None) -> None:
+    """status=complete and status=incomplete filter roster by present_count."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+
+    complete_sn = "009932"
+    incomplete_sn = "009933"
+
+    session = SessionLocal()
+    try:
+        _ensure_student(session, complete_sn, class_name="API-STAT", year="2026")
+        _ensure_student(session, incomplete_sn, class_name="API-STAT", year="2026")
+        _link_all_document_types(session, complete_sn)
+        session.commit()
+    finally:
+        session.close()
+
+    complete_resp = client.get(
+        "/api/v1/students",
+        params={"class": "API-STAT", "status": "complete", "limit": 200},
+    )
+    assert complete_resp.status_code == 200
+    complete_items = complete_resp.json()["items"]
+    complete_numbers = {item["student_number"] for item in complete_items}
+    assert complete_sn in complete_numbers
+    assert incomplete_sn not in complete_numbers
+    assert all(_score_value(item["score"]) == 6 for item in complete_items)
+
+    incomplete_resp = client.get(
+        "/api/v1/students",
+        params={"class": "API-STAT", "status": "incomplete", "limit": 200},
+    )
+    assert incomplete_resp.status_code == 200
+    incomplete_items = incomplete_resp.json()["items"]
+    incomplete_numbers = {item["student_number"] for item in incomplete_items}
+    assert incomplete_sn in incomplete_numbers
+    assert complete_sn not in incomplete_numbers
+    assert all(_score_value(item["score"]) < 6 for item in incomplete_items)
+
+
+@pytest.mark.integration
+def test_roster_document_presence(database_url: str | None) -> None:
+    """Roster items include documents object with six boolean keys."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+
+    student_number = "009934"
+
+    session = SessionLocal()
+    try:
+        _ensure_student(session, student_number, class_name="API-DOC", year="2026")
+
+        picture_type = session.scalar(
+            select(DocumentType).where(DocumentType.code == "picture")
+        )
+        academic_type = session.scalar(
+            select(DocumentType).where(DocumentType.code == "academic")
+        )
+        assert picture_type is not None
+        assert academic_type is not None
+
+        _ensure_document_link(
+            session,
+            student_number,
+            picture_type.id,
+            "Picture/009934.jpg",
+        )
+        session.commit()
+    finally:
+        session.close()
+
+    response = client.get(
+        "/api/v1/students",
+        params={"class": "API-DOC", "limit": 200},
+    )
+    assert response.status_code == 200
+    item = next(
+        row for row in response.json()["items"] if row["student_number"] == student_number
+    )
+    documents = item["documents"]
+    assert set(documents.keys()) == set(DOC_KEYS)
+    assert documents["picture"] is True
+    assert documents["academic"] is False
+    assert documents["eca"] is False
+    assert documents["reference"] is False
+    assert documents["testimonial"] is False
+    assert documents["transcript"] is False
+
+
+@pytest.mark.integration
+def test_roster_combined_filters(database_url: str | None) -> None:
+    """Combined q, class, and status filters preserve lowest-score-first order."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+
+    never_sn = "009935"
+    partial_sn = "009936"
+    complete_sn = "009937"
+
+    session = SessionLocal()
+    try:
+        for sn in (never_sn, partial_sn, complete_sn):
+            _ensure_student(session, sn, class_name="API-COMB", year="2026")
+            student = session.get(Student, sn)
+            assert student is not None
+            student.full_name = f"CombinedFilter {sn}"
+
+        academic_type = session.scalar(
+            select(DocumentType).where(DocumentType.code == "academic")
+        )
+        assert academic_type is not None
+        _ensure_document_link(
+            session,
+            partial_sn,
+            academic_type.id,
+            "Academic/AC009936.pdf",
+        )
+        _link_all_document_types(session, complete_sn)
+        session.commit()
+    finally:
+        session.close()
+
+    response = client.get(
+        "/api/v1/students",
+        params={
+            "q": "CombinedFilter",
+            "class": "API-COMB",
+            "year": "2026",
+            "status": "incomplete",
+            "limit": 200,
+        },
+    )
+    assert response.status_code == 200
+    items = response.json()["items"]
+    test_items = [item for item in items if item["student_number"] in {never_sn, partial_sn}]
+    assert len(test_items) == 2
+    scores = [_score_value(item["score"]) for item in test_items]
+    assert scores == sorted(scores)
+    assert scores[0] == 0
+    assert scores[1] == 1
+
+
+@pytest.mark.integration
+def test_roster_meta(database_url: str | None) -> None:
+    """GET /api/v1/students/meta returns distinct class_names and years."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+
+    session = SessionLocal()
+    try:
+        _ensure_student(session, "009938", class_name="API-META-A", year="2025")
+        _ensure_student(session, "009939", class_name="API-META-B", year="2027")
+        session.commit()
+    finally:
+        session.close()
+
+    response = client.get("/api/v1/students/meta")
+    assert response.status_code == 200
+    data = response.json()
+    assert "class_names" in data
+    assert "years" in data
+    assert "API-META-A" in data["class_names"]
+    assert "API-META-B" in data["class_names"]
+    assert "2025" in data["years"]
+    assert "2027" in data["years"]
+
+
+@pytest.mark.integration
+def test_meta_route_not_shadowed(database_url: str | None) -> None:
+    """GET /api/v1/students/meta returns JSON meta, not student detail 404."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    response = client.get("/api/v1/students/meta")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/json")
+    data = response.json()
+    assert "class_names" in data
+    assert "years" in data
+    assert data.get("detail") != "Student not found"
+
+
+@pytest.mark.integration
+def test_export_csv_columns(database_url: str | None) -> None:
+    """export.csv returns CSV with CLI roster column order and attachment header."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    response = client.get("/api/v1/students/export.csv", params={"limit": 1})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "attachment" in response.headers.get("content-disposition", "").lower()
+
+    reader = csv.reader(io.StringIO(response.text))
+    header = next(reader)
+    assert header == [
+        "student_number",
+        "full_name",
+        "class_name",
+        "year",
+        "score",
+        "status",
+        "missing_types",
+    ]
+
+
+@pytest.mark.integration
+def test_export_csv_filtered(database_url: str | None) -> None:
+    """export.csv row count matches list endpoint total for the same class filter."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    from spcs.db.session import SessionLocal
+
+    session = SessionLocal()
+    try:
+        _ensure_student(session, "009940", class_name="API-EXP-A", year="2026")
+        _ensure_student(session, "009941", class_name="API-EXP-B", year="2026")
+        session.commit()
+    finally:
+        session.close()
+
+    list_resp = client.get(
+        "/api/v1/students",
+        params={"class": "API-EXP-A", "limit": 200},
+    )
+    assert list_resp.status_code == 200
+    list_total = list_resp.json()["total"]
+
+    export_resp = client.get("/api/v1/students/export.csv", params={"class": "API-EXP-A"})
+    assert export_resp.status_code == 200
+    reader = csv.reader(io.StringIO(export_resp.text))
+    next(reader)  # skip header
+    export_rows = list(reader)
+    assert len(export_rows) == list_total
+
+
+@pytest.mark.integration
+def test_export_route_not_shadowed(database_url: str | None) -> None:
+    """GET /api/v1/students/export.csv returns CSV body, not detail JSON 404."""
+    if not database_url:
+        pytest.skip("DATABASE_URL not set — run against Docker Compose stack")
+
+    response = client.get("/api/v1/students/export.csv")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert not response.text.strip().startswith("{")
+    assert "Student not found" not in response.text
