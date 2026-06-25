@@ -1,3 +1,5 @@
+import { ExportPanel } from "@/components/export/ExportPanel"
+
 export function ExportPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
@@ -8,7 +10,7 @@ export function ExportPage() {
         </p>
       </div>
 
-      <div aria-hidden="true" className="min-h-[120px] rounded-lg border border-dashed" />
+      <ExportPanel />
     </div>
   )
 }
