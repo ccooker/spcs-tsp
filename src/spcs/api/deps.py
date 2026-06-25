@@ -1,14 +1,39 @@
 """FastAPI dependencies and shared constants."""
 
 from collections.abc import Generator
+from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Query
 from sqlalchemy.orm import Session
 
 from spcs.db.session import SessionLocal
 
 TEMPLATES_ROOT = Path("/app/data/templates")
+
+
+@dataclass
+class StudentFilterParams:
+    """Shared roster filter query params for list and export endpoints."""
+
+    q: str | None = None
+    class_name: str | None = None
+    year: str | None = None
+    status: str | None = None
+
+
+def get_student_filter_params(
+    q: str | None = None,
+    class_name: str | None = Query(None, alias="class"),
+    year: str | None = None,
+    status: str | None = Query(None, pattern="^(complete|incomplete)$"),
+) -> StudentFilterParams:
+    return StudentFilterParams(
+        q=q,
+        class_name=class_name,
+        year=year,
+        status=status,
+    )
 
 
 def resolve_import_path(path: str | None) -> Path:
