@@ -34,6 +34,9 @@ export function StudentFilterBar() {
   }, [filters.q])
 
   useEffect(() => {
+    if (localQ !== debouncedQ) {
+      return
+    }
     const currentQ = searchParams.get("q") ?? ""
     if (debouncedQ !== currentQ) {
       const nextFilters: StudentFilters = {
@@ -42,7 +45,7 @@ export function StudentFilterBar() {
       }
       setSearchParams(searchParamsFromFilters(nextFilters), { replace: true })
     }
-  }, [debouncedQ, searchParams, setSearchParams])
+  }, [debouncedQ, localQ, searchParams, setSearchParams])
 
   function updateFilters(partial: Partial<StudentFilters>) {
     const nextFilters: StudentFilters = {
@@ -61,7 +64,10 @@ export function StudentFilterBar() {
     setExporting(true)
     setExportError(null)
     try {
-      await downloadCohortCsv(filtersFromSearchParams(searchParams))
+      await downloadCohortCsv({
+        ...filtersFromSearchParams(searchParams),
+        q: localQ,
+      })
     } catch {
       setExportError("Export failed. Check your connection and try again.")
     } finally {
