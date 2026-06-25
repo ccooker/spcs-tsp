@@ -30,7 +30,7 @@ Full v1.0 phase details: [milestones/v1.0-ROADMAP.md](milestones/v1.0-ROADMAP.md
 - [x] **Phase 5: Import-Scan Workflow** — Single CLI command runs import then scan (completed 2026-06-24)
 - [x] **Phase 6: REST API** — FastAPI endpoints for roster, detail, and operations (completed 2026-06-24)
 - [x] **Phase 7: Admin Dashboard Shell** — React SPA with Bento grid served via Docker (completed 2026-06-25)
-- [ ] **Phase 8: Dashboard Features** — Completeness matrix, search/filter, CSV export
+- [x] **Phase 8: Dashboard Features** — Completeness matrix, search/filter, CSV export (completed 2026-06-25)
 
 ## Phase Details
 
@@ -129,7 +129,7 @@ Plans:
   3. Admin can drill into per-student document detail from the matrix or search results
   4. Admin can export the current completeness report as a CSV file from the dashboard
 
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -146,7 +146,7 @@ Plans:
 
 **Wave 4** *(blocked on 08-02, 08-03)*
 
-- [ ] 08-04-PLAN.md — Student detail drill-down, Export page, NeedsAttentionTable row click (UI-02–04, D-13–D-16)
+- [x] 08-04-PLAN.md — Student detail drill-down, Export page, NeedsAttentionTable row click (UI-02–04, D-13–D-16)
 
 **UI hint**: yes
 
@@ -164,4 +164,4 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
 | 7. Admin Dashboard Shell | v2.0 | 4/4 | Complete    | 2026-06-25 |
-| 8. Dashboard Features | v2.0 | 3/4 | In Progress|  |
+| 8. Dashboard Features | v2.0 | 4/4 | Complete   | 2026-06-25 |
