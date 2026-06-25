@@ -2,6 +2,53 @@
 
 *A living document updated after each milestone. Lessons feed forward into future planning.*
 
+## Milestone: v2.0 — Web Admin & API
+
+**Shipped:** 2026-06-25
+**Phases:** 4 | **Plans:** 16 | **Timeline:** 2026-06-23 → 2026-06-25 (2 days)
+
+### What Was Built
+
+- Single `spcs import-and-scan` CLI command with README OPS-01 restructure (combo refresh primary)
+- FastAPI REST layer: paginated roster, per-student checklist, async import/scan/workflow with 202/poll
+- React 19 + Vite 8 SPA with shadcn/ui Bento dashboard home, live cohort stats, and activity panel
+- Completeness matrix, student search/filter with URL sync, detail drill-down, and CSV export
+- Docker multi-stage build serving same-origin API + SPA on port 8000
+
+### What Worked
+
+- Building API before UI (Phases 6 → 7 → 8) let the dashboard consume real endpoints from day one
+- Reusing CompletenessService and CLI-parity schemas avoided drift between CLI, API, and UI
+- Wave-based phase plans with explicit dependencies kept 16 plans across 4 phases orderly
+- Gap-closure plan (08-05) caught filter debounce and export sync bugs before ship
+
+### What Was Inefficient
+
+- No milestone audit before close — relied on phase verification and open artifact audit
+- Phase 08 verification left browser-only checks (sticky columns, CSV download) as human_needed
+- Phase 01 manual UAT still open from v1.0 — carried forward twice
+
+### Patterns Established
+
+- `begin/execute` service split with daemon threads for API async operations
+- Same-origin `app.frontend()` after API routers — no CORS middleware
+- URL-synced filter state with debounce guard (`localQ === debouncedQ` before URL write)
+- React Query hooks with 404-as-empty for latest-run endpoints
+
+### Key Lessons
+
+1. API-first layering on a proven CLI backend accelerated UI without rewriting domain logic
+2. Browser UX verification (sticky layout, file download) needs explicit UAT even when automated tests pass
+3. Acknowledge deferred UAT at milestone close rather than blocking ship for internal admin tools
+
+### Cost Observations
+
+- Model profile: quality
+- 16 plans across 4 phases in ~2 calendar days
+- Notable: Phase 7 scaffold (Vite + shadcn) was largest single-plan file churn; Phase 8 had 5 plans for feature depth
+
+---
+
 ## Milestone: v1.0 — MVP
 
 **Shipped:** 2026-06-24
@@ -56,15 +103,18 @@
 
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
+| v2.0 | — | 4 | API-first then React SPA on same-origin Docker port |
 | v1.0 | — | 4 | CLI-first MVP with GSD 4-phase vertical slice |
 
 ### Cumulative Quality
 
 | Milestone | Tests | Coverage | Zero-Dep Additions |
 |-----------|-------|----------|-------------------|
+| v2.0 | 95+ Docker + vitest | — | FastAPI, React 19, Vite 8, shadcn/ui |
 | v1.0 | 56+ integration (Docker) | — | Python 3.12 + Typer stack |
 
 ### Top Lessons (Verified Across Milestones)
 
-1. Vertical phase ordering (import before scan before report) prevented rework
-2. Shared modules for cross-cutting logic (matcher, paths, audit) reduce phase-boundary bugs
+1. Vertical phase ordering (import before scan before report/API before UI) prevented rework
+2. Shared modules for cross-cutting logic (matcher, paths, audit, CompletenessService) reduce phase-boundary bugs
+3. Run milestone audit or acknowledge gaps explicitly before close — don't assume phase verification is enough
