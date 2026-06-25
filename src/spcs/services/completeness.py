@@ -49,6 +49,20 @@ class CohortRow:
     score: str
     status: str
     missing_types: str
+    doc_picture: bool = False
+    doc_academic: bool = False
+    doc_eca: bool = False
+    doc_reference: bool = False
+    doc_testimonial: bool = False
+    doc_transcript: bool = False
+
+
+@dataclass
+class RosterMeta:
+    """Distinct class and year values for roster filter dropdowns."""
+
+    class_names: list[str]
+    years: list[str]
 
 
 COHORT_SQL = """
@@ -56,6 +70,12 @@ WITH student_scores AS (
     SELECT
         cs.student_number,
         SUM(CASE WHEN cs.is_present THEN 1 ELSE 0 END) AS present_count,
+        MAX(CASE WHEN cs.sort_order = 1 THEN (CASE WHEN cs.is_present THEN 1 ELSE 0 END) END) AS doc_picture,
+        MAX(CASE WHEN cs.sort_order = 2 THEN (CASE WHEN cs.is_present THEN 1 ELSE 0 END) END) AS doc_academic,
+        MAX(CASE WHEN cs.sort_order = 3 THEN (CASE WHEN cs.is_present THEN 1 ELSE 0 END) END) AS doc_eca,
+        MAX(CASE WHEN cs.sort_order = 4 THEN (CASE WHEN cs.is_present THEN 1 ELSE 0 END) END) AS doc_reference,
+        MAX(CASE WHEN cs.sort_order = 5 THEN (CASE WHEN cs.is_present THEN 1 ELSE 0 END) END) AS doc_testimonial,
+        MAX(CASE WHEN cs.sort_order = 6 THEN (CASE WHEN cs.is_present THEN 1 ELSE 0 END) END) AS doc_transcript,
         string_agg(
             cs.document_type_name,
             ', ' ORDER BY cs.sort_order
@@ -70,11 +90,27 @@ SELECT
     s.year,
     ss.present_count || '/6' AS score,
     CASE WHEN ss.present_count = 6 THEN 'Complete' ELSE 'Incomplete' END AS status,
-    COALESCE(ss.missing_types, '') AS missing_types_raw
+    COALESCE(ss.missing_types, '') AS missing_types_raw,
+    ss.doc_picture,
+    ss.doc_academic,
+    ss.doc_eca,
+    ss.doc_reference,
+    ss.doc_testimonial,
+    ss.doc_transcript
 FROM students s
 JOIN student_scores ss ON ss.student_number = s.student_number
 WHERE (CAST(:class_name AS VARCHAR) IS NULL OR s.class_name = :class_name)
   AND (CAST(:year AS VARCHAR) IS NULL OR s.year = :year)
+  AND (
+      CAST(:q AS VARCHAR) IS NULL OR :q = ''
+      OR s.student_number ILIKE '%' || :q || '%'
+      OR s.full_name ILIKE '%' || :q || '%'
+  )
+  AND (
+      CAST(:status AS VARCHAR) IS NULL OR :status = ''
+      OR (:status = 'complete' AND ss.present_count = 6)
+      OR (:status = 'incomplete' AND ss.present_count < 6)
+  )
 ORDER BY ss.present_count ASC, s.student_number ASC
 """
 
@@ -143,11 +179,14 @@ class CompletenessService:
         self,
         class_name: str | None,
         year: str | None,
+        *,
+        q: str | None = None,
+        status: str | None = None,
     ) -> list[CohortRow]:
         """Return flat cohort roster sorted by lowest completeness score first."""
         session = SessionLocal()
         try:
-            return self._get_cohort(session, class_name, year)
+            return self._get_cohort(session, class_name, year, q=q, status=status)
         finally:
             session.close()
 
@@ -156,10 +195,18 @@ class CompletenessService:
         session,
         class_name: str | None,
         year: str | None,
+        *,
+        q: str | None = None,
+        status: str | None = None,
     ) -> list[CohortRow]:
         rows = session.execute(
             text(COHORT_SQL),
-            {"class_name": class_name, "year": year},
+            {
+                "class_name": class_name,
+                "year": year,
+                "q": q,
+                "status": status,
+            },
         ).mappings().all()
 
         return [
@@ -171,6 +218,40 @@ class CompletenessService:
                 score=row["score"],
                 status=row["status"],
                 missing_types=row["missing_types_raw"] or "—",
+                doc_picture=bool(row["doc_picture"]),
+                doc_academic=bool(row["doc_academic"]),
+                doc_eca=bool(row["doc_eca"]),
+                doc_reference=bool(row["doc_reference"]),
+                doc_testimonial=bool(row["doc_testimonial"]),
+                doc_transcript=bool(row["doc_transcript"]),
             )
             for row in rows
         ]
+
+    def get_roster_meta(self) -> RosterMeta:
+        """Return distinct class_name and year values for filter dropdowns."""
+        session = SessionLocal()
+        try:
+            class_names = session.execute(
+                text(
+                    """
+                    SELECT DISTINCT class_name
+                    FROM students
+                    WHERE class_name IS NOT NULL
+                    ORDER BY class_name
+                    """
+                )
+            ).scalars().all()
+            years = session.execute(
+                text(
+                    """
+                    SELECT DISTINCT year
+                    FROM students
+                    WHERE year IS NOT NULL
+                    ORDER BY year
+                    """
+                )
+            ).scalars().all()
+            return RosterMeta(class_names=list(class_names), years=list(years))
+        finally:
+            session.close()

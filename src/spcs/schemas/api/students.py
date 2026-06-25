@@ -4,7 +4,29 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from spcs.services.completeness import ChecklistRow, CohortRow, StudentHeader
+from spcs.services.completeness import ChecklistRow, CohortRow, RosterMeta, StudentHeader
+
+
+class DocumentPresence(BaseModel):
+    """Per-document-type presence booleans for matrix rendering."""
+
+    picture: bool
+    academic: bool
+    eca: bool
+    reference: bool
+    testimonial: bool
+    transcript: bool
+
+
+class StudentRosterMeta(BaseModel):
+    """Distinct class and year values for roster filter dropdowns."""
+
+    class_names: list[str]
+    years: list[str]
+
+    @classmethod
+    def from_service(cls, meta: RosterMeta) -> StudentRosterMeta:
+        return cls(class_names=meta.class_names, years=meta.years)
 
 
 class StudentListItem(BaseModel):
@@ -17,6 +39,7 @@ class StudentListItem(BaseModel):
     score: str
     status: str
     missing_types: str
+    documents: DocumentPresence
 
     @classmethod
     def from_cohort_row(cls, row: CohortRow) -> StudentListItem:
@@ -28,6 +51,14 @@ class StudentListItem(BaseModel):
             score=row.score,
             status=row.status,
             missing_types=row.missing_types,
+            documents=DocumentPresence(
+                picture=row.doc_picture,
+                academic=row.doc_academic,
+                eca=row.doc_eca,
+                reference=row.doc_reference,
+                testimonial=row.doc_testimonial,
+                transcript=row.doc_transcript,
+            ),
         )
 
 
