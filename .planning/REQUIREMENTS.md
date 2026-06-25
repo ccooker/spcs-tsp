@@ -16,7 +16,7 @@ Requirements for v2.0 release. Each maps to roadmap phases.
 
 ### Web UI
 
-- [ ] **UI-01**: Admin web dashboard with enterprise Bento grid layout
+- [x] **UI-01**: Admin web dashboard with enterprise Bento grid layout
 - [ ] **UI-02**: Completeness matrix view (students × document types)
 - [ ] **UI-03**: Student search and filter by number, name, class, completeness status
 - [ ] **UI-04**: Admin can export completeness report as CSV from dashboard
@@ -68,7 +68,7 @@ Deferred to post-v2.0. Tracked but not in current roadmap.
 | API-02 | Phase 6 | Complete |
 | API-03 | Phase 6 | Complete |
 | INFR-06 | Phase 7 | Complete |
-| UI-01 | Phase 7 | Pending |
+| UI-01 | Phase 7 | Complete |
 | UI-02 | Phase 8 | Pending |
 | UI-03 | Phase 8 | Pending |
 | UI-04 | Phase 8 | Pending |
