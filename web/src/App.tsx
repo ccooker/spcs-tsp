@@ -3,6 +3,9 @@ import { BrowserRouter, Route, Routes } from "react-router-dom"
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout"
 import { DashboardPage } from "@/pages/DashboardPage"
+import { ExportPage } from "@/pages/ExportPage"
+import { MatrixPage } from "@/pages/MatrixPage"
+import { StudentsPage } from "@/pages/StudentsPage"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 const queryClient = new QueryClient({
@@ -14,6 +17,10 @@ const queryClient = new QueryClient({
   },
 })
 
+function StudentDetailPlaceholder() {
+  return <div />
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -22,6 +29,13 @@ function App() {
           <Routes>
             <Route element={<DashboardLayout />}>
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/matrix" element={<MatrixPage />} />
+              <Route path="/students" element={<StudentsPage />} />
+              <Route path="/export" element={<ExportPage />} />
+              <Route
+                path="/students/:studentNumber"
+                element={<StudentDetailPlaceholder />}
+              />
             </Route>
           </Routes>
         </BrowserRouter>
