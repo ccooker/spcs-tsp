@@ -72,7 +72,7 @@ Each task was committed atomically:
 2. **Task 2: Docker multi-stage frontend build** — `425c004` (feat)
 3. **Task 3: README browser URL and dev workflow docs** — `88fc32e` (docs)
 
-**Plan metadata:** pending final docs commit
+**Plan metadata:** `49af529` (docs: complete plan)
 
 ## Files Created/Modified
 

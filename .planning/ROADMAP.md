@@ -102,7 +102,7 @@ Plans:
   3. Dashboard loads live student and completeness data from the REST API (not mock data)
   4. Layout is usable on desktop browser with clear navigation between dashboard sections
 
-**Plans**: 2/4 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -112,7 +112,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1)*
 
-- [ ] 07-03-PLAN.md — app.frontend(), Docker web stage, README browser URL (D-19, INFR-06)
+- [x] 07-03-PLAN.md — app.frontend(), Docker web stage, README browser URL (D-19, INFR-06)
 - [ ] 07-04-PLAN.md — Bento dashboard UI: sidebar, tiles, preview table, activity panel (UI-01, D-01–D-16)
 
 **UI hint**: yes
@@ -145,5 +145,5 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
-| 7. Admin Dashboard Shell | v2.0 | 2/4 | In Progress|  |
+| 7. Admin Dashboard Shell | v2.0 | 3/4 | In Progress|  |
 | 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |

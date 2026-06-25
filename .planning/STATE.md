@@ -5,15 +5,15 @@ milestone_name: Web Admin & API
 current_phase: 07
 current_phase_name: admin-dashboard-shell
 status: executing
-stopped_at: Completed 07-01-PLAN.md
-last_updated: "2026-06-25T00:11:17.557Z"
+stopped_at: Completed 07-03-PLAN.md
+last_updated: "2026-06-25T00:27:13.982Z"
 last_activity: 2026-06-24
 last_activity_desc: Phase 07 execution started
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 11
-  completed_plans: 9
+  completed_plans: 10
   percent: 50
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-23)
 ## Current Position
 
 Phase: 07 (admin-dashboard-shell) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-06-24 — Phase 07 execution started
 
@@ -63,6 +63,7 @@ Progress: [██████████] 82%
 | Phase 06-rest-api P04 | 25min | 3 tasks | 8 files |
 | Phase 07-admin-dashboard-shell P02 | 18min | 2 tasks | 2 files |
 | Phase 07-admin-dashboard-shell P01 | 35min | 3 tasks | 27 files |
+| Phase 07 P03 | 18min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,8 @@ Recent decisions affecting current work:
 - [Phase 07]: Package legitimacy checkpoint pre-approved for eight npm packages before web/ scaffold
 - [Phase 07]: shadcn v4 nova preset with zinc baseColor for dashboard primitives
 - [Phase 07]: Health bands at 90/70 breakpoints for completePct and missing-docs tiles
+- [Phase 07]: app.frontend after API routers with check_dir=False for Docker-built dist
+- [Phase 07]: No CORS middleware — production same-origin on port 8000
 
 ### Pending Todos
 
@@ -108,6 +111,6 @@ Items acknowledged and carried forward:
 
 ## Session Continuity
 
-Last session: 2026-06-25T00:11:17.549Z
-Stopped at: Completed 07-01-PLAN.md
+Last session: 2026-06-25T00:27:13.976Z
+Stopped at: Completed 07-03-PLAN.md
 Resume file: None
