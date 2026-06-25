@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom"
+
 import {
   Card,
   CardContent,
@@ -71,16 +73,32 @@ export function NeedsAttentionTable({
           </TableHeader>
           <TableBody>
             {preview.map((student) => (
-              <TableRow key={student.student_number}>
-                <TableCell>{student.student_number}</TableCell>
-                <TableCell>{student.full_name ?? ""}</TableCell>
-                <TableCell>{student.class_name ?? ""}</TableCell>
-                <TableCell>{student.score}</TableCell>
-                <TableCell>{student.missing_types}</TableCell>
+              <TableRow
+                key={student.student_number}
+                className="cursor-pointer hover:bg-muted/50"
+              >
+                <Link
+                  to={`/students/${student.student_number}`}
+                  className="contents"
+                >
+                  <TableCell>{student.student_number}</TableCell>
+                  <TableCell>{student.full_name ?? ""}</TableCell>
+                  <TableCell>{student.class_name ?? ""}</TableCell>
+                  <TableCell>{student.score}</TableCell>
+                  <TableCell>{student.missing_types}</TableCell>
+                </Link>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+        <div className="mt-4">
+          <Link
+            to="/students"
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            View all students →
+          </Link>
+        </div>
       </CardContent>
     </Card>
   )
