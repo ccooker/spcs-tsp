@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 
+import { DashboardLayout } from "@/components/layout/DashboardLayout"
+import { DashboardPage } from "@/pages/DashboardPage"
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -15,7 +18,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<div>SPCS Dashboard loading…</div>} />
+          <Route element={<DashboardLayout />}>
+            <Route path="/" element={<DashboardPage />} />
+          </Route>
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
