@@ -129,7 +129,7 @@ Plans:
   3. Admin can drill into per-student document detail from the matrix or search results
   4. Admin can export the current completeness report as a CSV file from the dashboard
 
-**Plans**: 4/4 plans complete
+**Plans**: 4/5 plans complete (1 gap-closure pending)
 
 Plans:
 **Wave 1**
@@ -147,6 +147,10 @@ Plans:
 **Wave 4** *(blocked on 08-02, 08-03)*
 
 - [x] 08-04-PLAN.md — Student detail drill-down, Export page, NeedsAttentionTable row click (UI-02–04, D-13–D-16)
+
+**Wave 5** *(gap closure — blocked on 08-02, 08-04)*
+
+- [ ] 08-05-PLAN.md — Fix debounce clear race (CR-01), export stale search (WR-01), 404 back link filter preservation (WR-02)
 
 **UI hint**: yes
 
