@@ -129,7 +129,25 @@ Plans:
   3. Admin can drill into per-student document detail from the matrix or search results
   4. Admin can export the current completeness report as a CSV file from the dashboard
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 08-01-PLAN.md — Backend API: q/status filters, matrix booleans, meta, CSV export (UI-02–04, D-11–D-19)
+
+**Wave 2** *(blocked on 08-01)*
+
+- [ ] 08-02-PLAN.md — Shared filter bar, routing, sidebar nav, API client extensions (UI-03–04, D-01–D-03, D-09–D-12, D-16)
+
+**Wave 3** *(blocked on 08-01, 08-02)*
+
+- [ ] 08-03-PLAN.md — Completeness matrix and Students list pages (UI-02–03, D-04–D-08, D-14)
+
+**Wave 4** *(blocked on 08-02, 08-03)*
+
+- [ ] 08-04-PLAN.md — Student detail drill-down, Export page, NeedsAttentionTable row click (UI-02–04, D-13–D-16)
+
 **UI hint**: yes
 
 ## Progress
@@ -145,5 +163,5 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 4. Completeness & Operations | v1.0 | 3/3 | Complete | 2026-06-24 |
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
-| 7. Admin Dashboard Shell | v2.0 | 4/4 | Complete   | 2026-06-25 |
-| 8. Dashboard Features | v2.0 | 0/TBD | Not started | - |
+| 7. Admin Dashboard Shell | v2.0 | 4/4 | Complete    | 2026-06-25 |
+| 8. Dashboard Features | v2.0 | 0/4 | Not started | - |

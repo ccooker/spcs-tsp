@@ -29,6 +29,15 @@ created: 2026-06-25
 
 **Table implementation:** shadcn `Table` with CSS `position: sticky` for header row and left identity columns (D-07). Do not add `@tanstack/react-table` unless planner proves sticky pinning requires it.
 
+### Visual Focal Points
+
+| Screen | Primary anchor | Secondary |
+|--------|----------------|-----------|
+| Matrix (`/matrix`) | Scrollable completeness table (sticky identity columns) | Shared filter bar above table |
+| Students (`/students`) | Filter bar + roster table | Quick Export button in filter bar |
+| Export (`/export`) | Filter summary card + `Download CSV` button | Read-only active-filter recap |
+| Student detail (`/students/:id`) | Checklist table under header block | Back navigation link |
+
 ---
 
 ## Spacing Scale
@@ -60,13 +69,13 @@ Declared values (must be multiples of 4):
 | Role | Size | Weight | Line Height |
 |------|------|--------|-------------|
 | Body | 14px (`text-sm`) | 400 (regular) | 1.5 |
-| Label | 12px (`text-xs`) | 500 (`font-medium`) | 1.4 |
+| Label | 12px (`text-xs`) | 400 (regular) | 1.4 |
 | Heading | 20px (`text-xl`) | 600 (`font-semibold`) | 1.2 |
 | Display | 24px (`text-2xl`) | 600 (`font-semibold`) | 1.2 |
 
 **Page titles:** Display (24px semibold) + Body-muted subtitle — match `DashboardPage` pattern.
 
-**Table headers:** Label (12px medium), `text-muted-foreground`, uppercase not required.
+**Table headers:** Label (12px regular), `text-muted-foreground`, uppercase not required.
 
 **Matrix doc column headers:** Label at 12px; allow `truncate` with `title` tooltip for long names on narrow viewports.
 
