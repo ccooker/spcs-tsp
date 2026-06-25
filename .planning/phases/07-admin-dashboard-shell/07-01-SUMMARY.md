@@ -73,7 +73,7 @@ Each task was committed atomically:
 2. **Task 2: Scaffold Vite React SPA with Tailwind 4 and shadcn/ui** — `fdcd881` (feat)
 3. **Task 3: API client types and cohort aggregation utilities** — `8e3b0a6` (test), `6f2a417` (feat)
 
-**Plan metadata:** pending final docs commit
+**Plan metadata:** `0ffbf56` (docs: complete plan)
 
 ## Files Created/Modified
 
