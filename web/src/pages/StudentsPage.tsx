@@ -1,6 +1,20 @@
+import { useSearchParams } from "react-router-dom"
+
 import { StudentFilterBar } from "@/components/filters/StudentFilterBar"
+import { StudentsTable } from "@/components/students/StudentsTable"
+import { useFilteredStudents } from "@/hooks/useFilteredStudents"
+import { filtersFromSearchParams } from "@/lib/filters"
 
 export function StudentsPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = filtersFromSearchParams(searchParams)
+  const { data, isLoading, isFetching, isError } =
+    useFilteredStudents(filters)
+
+  function handleClearFilters() {
+    setSearchParams(new URLSearchParams(), { replace: true })
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <div>
@@ -12,7 +26,13 @@ export function StudentsPage() {
 
       <StudentFilterBar />
 
-      <div aria-hidden="true" className="min-h-[200px] rounded-lg border border-dashed" />
+      <StudentsTable
+        students={data ?? []}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        isError={isError}
+        onClearFilters={handleClearFilters}
+      />
     </div>
   )
 }
