@@ -8,6 +8,15 @@ import {
 } from "./cohort-stats"
 import type { StudentListItem } from "./api"
 
+const defaultDocuments = {
+  picture: true,
+  academic: true,
+  eca: true,
+  reference: true,
+  testimonial: true,
+  transcript: true,
+}
+
 function student(
   overrides: Partial<StudentListItem> & Pick<StudentListItem, "score" | "status">,
 ): StudentListItem {
@@ -17,6 +26,7 @@ function student(
     class_name: "10A",
     year: "2026",
     missing_types: "",
+    documents: defaultDocuments,
     ...overrides,
   }
 }
