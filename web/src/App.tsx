@@ -5,6 +5,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout"
 import { DashboardPage } from "@/pages/DashboardPage"
 import { ExportPage } from "@/pages/ExportPage"
 import { MatrixPage } from "@/pages/MatrixPage"
+import { StudentDetailPage } from "@/pages/StudentDetailPage"
 import { StudentsPage } from "@/pages/StudentsPage"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
@@ -16,10 +17,6 @@ const queryClient = new QueryClient({
     },
   },
 })
-
-function StudentDetailPlaceholder() {
-  return <div />
-}
 
 function App() {
   return (
@@ -34,7 +31,7 @@ function App() {
               <Route path="/export" element={<ExportPage />} />
               <Route
                 path="/students/:studentNumber"
-                element={<StudentDetailPlaceholder />}
+                element={<StudentDetailPage />}
               />
             </Route>
           </Routes>

@@ -139,12 +139,25 @@ export async function fetchRosterMeta(): Promise<StudentRosterMeta> {
   return res.json() as Promise<StudentRosterMeta>
 }
 
+export class StudentNotFoundError extends Error {
+  readonly studentNumber: string
+
+  constructor(studentNumber: string) {
+    super(`Student not found: ${studentNumber}`)
+    this.name = "StudentNotFoundError"
+    this.studentNumber = studentNumber
+  }
+}
+
 export async function fetchStudentDetail(
   studentNumber: string,
 ): Promise<StudentDetailResponse> {
   const res = await fetch(
     `/api/v1/students/${encodeURIComponent(studentNumber)}`,
   )
+  if (res.status === 404) {
+    throw new StudentNotFoundError(studentNumber)
+  }
   if (!res.ok) {
     throw new Error(`Student detail fetch failed: ${res.status}`)
   }
