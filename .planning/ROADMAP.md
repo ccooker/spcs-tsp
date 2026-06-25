@@ -129,7 +129,7 @@ Plans:
   3. Admin can drill into per-student document detail from the matrix or search results
   4. Admin can export the current completeness report as a CSV file from the dashboard
 
-**Plans**: 2/4 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -142,7 +142,7 @@ Plans:
 
 **Wave 3** *(blocked on 08-01, 08-02)*
 
-- [ ] 08-03-PLAN.md — Completeness matrix and Students list pages (UI-02–03, D-04–D-08, D-14)
+- [x] 08-03-PLAN.md — Completeness matrix and Students list pages (UI-02–03, D-04–D-08, D-14)
 
 **Wave 4** *(blocked on 08-02, 08-03)*
 
@@ -164,4 +164,4 @@ Phases execute in numeric order: 5 → 6 → 7 → 8
 | 5. Import-Scan Workflow | v2.0 | 3/3 | Complete    | 2026-06-24 |
 | 6. REST API | v2.0 | 4/4 | Complete    | 2026-06-24 |
 | 7. Admin Dashboard Shell | v2.0 | 4/4 | Complete    | 2026-06-25 |
-| 8. Dashboard Features | v2.0 | 2/4 | In Progress|  |
+| 8. Dashboard Features | v2.0 | 3/4 | In Progress|  |
